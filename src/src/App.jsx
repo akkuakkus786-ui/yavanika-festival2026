@@ -1,0 +1,656 @@
+import { useEffect, useState } from 'react'
+import { supabase, hasSupabase } from './supabase'
+import {
+  Menu, X, Music2, Drama, Palette, Trophy,
+  CalendarDays, Megaphone, Image, LogIn,
+  LogOut, ArrowUpRight
+} from 'lucide-react'
+
+const sampleEvents = [
+  {
+    id: 1,
+    title: 'Stage & Sound',
+    category: 'Music',
+    description: 'Live performances, bands and music from across campus.',
+    icon: 'music'
+  },
+  {
+    id: 2,
+    title: 'Movement & Expression',
+    category: 'Dance',
+    description: 'Classical, contemporary and traditional dance.',
+    icon: 'dance'
+  },
+  {
+    id: 3,
+    title: 'Theatre & Media',
+    category: 'Theatre & Media',
+    description: 'Drama, short films, skits and storytelling.',
+    icon: 'theatre'
+  },
+  {
+    id: 4,
+    title: 'Art & Making',
+    category: 'Fine Arts',
+    description: 'Painting, craft, illustration and visual creativity.',
+    icon: 'art'
+  }
+]
+
+const sampleAnnouncements = [
+  {
+    id: 1,
+    title: 'Welcome to Yavanika',
+    body: 'The festival website is getting ready. Official updates will appear here.'
+  }
+]
+
+const iconMap = {
+  music: Music2,
+  dance: Drama,
+  theatre: Drama,
+  art: Palette
+}
+
+export default function App() {
+  const [page, setPage] = useState('Home')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [events, setEvents] = useState(sampleEvents)
+  const [announcements, setAnnouncements] = useState(sampleAnnouncements)
+  const [results, setResults] = useState([])
+  const [gallery, setGallery] = useState([])
+  const [session, setSession] = useState(null)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [notice, setNotice] = useState('')
+
+  const nav = [
+    'Home', 'About', 'Events', 'Schedule',
+    'Results', 'Gallery', 'Announcements'
+  ]
+
+  function navigate(name) {
+    setPage(name)
+    setMenuOpen(false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  async function loadData() {
+    if (!hasSupabase) return
+
+    const [e, a, r, g] = await Promise.all([
+      supabase.from('events').select('*')
+        .eq('published', true).order('sort_order'),
+      supabase.from('announcements').select('*')
+        .eq('published', true).order('created_at', { ascending: false }),
+      supabase.from('results').select('*')
+        .eq('published', true).order('created_at', { ascending: false }),
+      supabase.from('gallery_items').select('*')
+        .eq('published', true).order('created_at', { ascending: false })
+    ])
+
+    if (!e.error && e.data?.length) setEvents(e.data)
+    if (!a.error && a.data) setAnnouncements(a.data)
+    if (!r.error && r.data) setResults(r.data)
+    if (!g.error && g.data) setGallery(g.data)
+  }
+
+  useEffect(() => {
+    loadData()
+
+    if (!hasSupabase) return
+
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session)
+    })
+
+    const { data } = supabase.auth.onAuthStateChange(
+      (_event, newSession) => setSession(newSession)
+    )
+
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  async function signIn(event) {
+    event.preventDefault()
+    setNotice('')
+
+    if (!hasSupabase) {
+      setNotice('Supabase has not been connected yet.')
+      return
+    }
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password
+    })
+
+    if (error) {
+      setNotice(error.message)
+    } else {
+      setNotice('Signed in successfully.')
+    }
+  }
+
+  async function signOut() {
+    await supabase.auth.signOut()
+    setPage('Home')
+  }
+
+  async function addItem(table, values) {
+    const { error } = await supabase.from(table).insert(values)
+
+    if (error) {
+      setNotice(error.message)
+    } else {
+      setNotice('Published successfully.')
+      loadData()
+    }
+  }
+
+  async function deleteItem(table, id) {
+    const { error } = await supabase.from(table).delete().eq('id', id)
+
+    setNotice(error ? error.message : 'Deleted.')
+    if (!error) loadData()
+  }
+
+  return (
+    <div className="app">
+
+      <header className="topbar">
+        <button className="brand" onClick={() => navigate('Home')}>
+          <span className="brand-mark">Y</span>
+          <span>
+            <strong>YAVANIKA</strong>
+            <small>THE CAMPUS ARTS FESTIVAL</small>
+          </span>
+        </button>
+
+        <button
+          className="menu-button"
+          onClick={() => setMenuOpen(!menuOpen)}
+          aria-label="Toggle menu"
+        >
+          {menuOpen ? <X /> : <Menu />}
+        </button>
+
+        <nav className={menuOpen ? 'nav open' : 'nav'}>
+          {nav.map(item => (
+            <button
+              key={item}
+              className={page === item ? 'nav-link active' : 'nav-link'}
+              onClick={() => navigate(item)}
+            >
+              {item}
+            </button>
+          ))}
+
+          <button
+            className="admin-link"
+            onClick={() => navigate('Admin')}
+          >
+            <LogIn size={16} /> Admin
+          </button>
+        </nav>
+      </header>
+
+      {page === 'Home' && (
+        <main>
+          <section className="hero">
+            <div className="hero-content">
+              <span className="eyebrow">
+                CULTURE · CREATIVITY · COMMUNITY
+              </span>
+
+              <h1>
+                A stage for
+                <br />
+                <em>every story.</em>
+              </h1>
+
+              <p>
+                One campus. Many voices. A celebration of art,
+                talent and the energy that brings us together.
+              </p>
+
+              <button
+                className="primary-button"
+                onClick={() => navigate('Events')}
+              >
+                Explore the festival <ArrowUpRight size={17} />
+              </button>
+            </div>
+
+            <div className="hero-art">
+              <div className="art-circle">
+                <span>യ</span>
+              </div>
+              <small>ROOTED IN CULTURE · OPEN TO EVERY VOICE</small>
+            </div>
+
+            <div className="hero-bottom">
+              <span>A CELEBRATION OF MANY FORMS</span>
+              <span>YAVANIKA</span>
+            </div>
+          </section>
+
+          <section className="intro section">
+            <div>
+              <span className="eyebrow">THE SPIRIT OF YAVANIKA</span>
+              <h2>
+                Tradition in our roots.
+                <br />
+                <em>New energy on stage.</em>
+              </h2>
+            </div>
+
+            <p>
+              Inspired by Kerala's rich artistic heritage and
+              the imagination of today's students, Yavanika
+              creates room for every performer, maker and
+              storyteller to be seen.
+            </p>
+          </section>
+
+          <section className="section">
+            <SectionTitle
+              eyebrow="FIND YOUR EXPRESSION"
+              title="The festival, in every form."
+              detail="Explore the spaces where talent takes the spotlight."
+            />
+
+            <EventGrid events={events.slice(0, 4)} />
+
+            <button
+              className="dark-button"
+              onClick={() => navigate('Events')}
+            >
+              Explore all events <ArrowUpRight size={16} />
+            </button>
+          </section>
+
+          <section className="quote-band">
+            <span className="eyebrow">MORE THAN A FESTIVAL</span>
+            <h2>
+              A thousand ways to express.
+              <br />
+              <em>One place to belong.</em>
+            </h2>
+          </section>
+
+          <section className="section announcements-preview">
+            <SectionTitle
+              eyebrow="WHAT'S HAPPENING"
+              title="Latest updates"
+            />
+            <AnnouncementList items={announcements.slice(0, 3)} />
+            <button
+              className="text-button"
+              onClick={() => navigate('Announcements')}
+            >
+              All announcements ↗
+            </button>
+          </section>
+        </main>
+      )}
+
+      {page === 'About' && (
+        <main className="section page">
+          <SectionTitle
+            eyebrow="OUR STORY"
+            title="A celebration with a soul."
+            detail="Yavanika brings the many colours of campus creativity together."
+          />
+
+          <div className="about-content">
+            <div className="about-art">യ</div>
+            <div>
+              <h2>Where heritage meets the next generation.</h2>
+              <p>
+                From the rhythm of chenda melam to the detail of
+                Kerala mural art, our cultural landscape is full
+                of forms that carry stories.
+              </p>
+              <p>
+                Yavanika celebrates that heritage while making
+                space for fresh ideas, new voices and student
+                creativity.
+              </p>
+            </div>
+          </div>
+        </main>
+      )}
+
+      {page === 'Events' && (
+        <main className="section page">
+          <SectionTitle
+            eyebrow="DISCOVER THE PROGRAMME"
+            title="Find your stage."
+            detail="Explore the creative spaces of Yavanika."
+          />
+          <EventGrid events={events} />
+        </main>
+      )}
+
+      {page === 'Schedule' && (
+        <main className="section page">
+          <SectionTitle
+            eyebrow="PLAN YOUR FESTIVAL"
+            title="The schedule."
+            detail="Official dates, venues and timings will appear here."
+          />
+          <EmptyState
+            icon={<CalendarDays />}
+            title="Schedule coming soon"
+            text="The organising team has not published the programme yet."
+          />
+        </main>
+      )}
+
+      {page === 'Results' && (
+        <main className="section page">
+          <SectionTitle
+            eyebrow="THE SCOREBOARD"
+            title="Results & recognition."
+            detail="Celebrating participation, performance and achievement."
+          />
+
+          {results.length ? (
+            <div className="data-list">
+              {results.map(item => (
+                <div className="data-row" key={item.id}>
+                  <div>
+                    <strong>{item.event_name}</strong>
+                    <small>{item.participant_name || item.team_name}</small>
+                  </div>
+                  <b>{item.position || item.points || '—'}</b>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<Trophy />}
+              title="Results will appear here"
+              text="Published results will be available after verification."
+            />
+          )}
+        </main>
+      )}
+
+      {page === 'Gallery' && (
+        <main className="section page">
+          <SectionTitle
+            eyebrow="MOMENTS THAT MATTER"
+            title="The gallery."
+            detail="Memories of the people and performances of Yavanika."
+          />
+
+          {gallery.length ? (
+            <div className="gallery-grid">
+              {gallery.map(item => (
+                <a href={item.image_url} key={item.id} target="_blank">
+                  <img src={item.image_url} alt={item.caption || 'Festival'} />
+                  <span>{item.caption}</span>
+                </a>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<Image />}
+              title="The gallery is getting ready"
+              text="Festival photographs will be added here."
+            />
+          )}
+        </main>
+      )}
+
+      {page === 'Announcements' && (
+        <main className="section page">
+          <SectionTitle
+            eyebrow="OFFICIAL UPDATES"
+            title="Stay in the loop."
+            detail="Announcements from the organising team."
+          />
+          <AnnouncementList items={announcements} />
+        </main>
+      )}
+
+      {page === 'Admin' && (
+        <main className="section page">
+          <SectionTitle
+            eyebrow="FESTIVAL CONTROL ROOM"
+            title="Administration."
+            detail="Secure access for authorised festival administrators."
+          />
+
+          {!session ? (
+            <form className="login-card" onSubmit={signIn}>
+              <h2>Admin sign in</h2>
+              <p>Sign in using an authorised administrator account.</p>
+
+              <label>Email address</label>
+              <input
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                required
+              />
+
+              <label>Password</label>
+              <input
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                required
+              />
+
+              <button className="dark-button" type="submit">
+                Sign in <ArrowUpRight size={16} />
+              </button>
+
+              {notice && <p className="notice">{notice}</p>}
+            </form>
+          ) : (
+            <AdminPanel
+              session={session}
+              signOut={signOut}
+              addItem={addItem}
+              deleteItem={deleteItem}
+              events={events}
+              announcements={announcements}
+              results={results}
+              gallery={gallery}
+              notice={notice}
+            />
+          )}
+        </main>
+      )}
+
+      <footer className="footer">
+        <div className="footer-brand">
+          <span className="brand-mark">Y</span>
+          <strong>YAVANIKA</strong>
+        </div>
+        <p>Many voices. One celebration.</p>
+        <small>© {new Date().getFullYear()} Yavanika Festival</small>
+      </footer>
+
+      {!hasSupabase && (
+        <div className="setup-hint">
+          Preview mode · Supabase not connected
+        </div>
+      )}
+    </div>
+  )
+}
+
+function SectionTitle({ eyebrow, title, detail }) {
+  return (
+    <div className="section-title">
+      <span className="eyebrow">{eyebrow}</span>
+      <h2>{title}</h2>
+      {detail && <p>{detail}</p>}
+    </div>
+  )
+}
+
+function EventGrid({ events }) {
+  return (
+    <div className="event-grid">
+      {events.map((event, index) => {
+        const Icon = iconMap[event.icon] || Music2
+
+        return (
+          <article className={`event-card card-${index % 4}`} key={event.id}>
+            <div className="event-card-top">
+              <span>0{index + 1}</span>
+              <Icon size={25} />
+            </div>
+            <div>
+              <small>{event.category}</small>
+              <h3>{event.title}</h3>
+              <p>{event.description}</p>
+            </div>
+            <ArrowUpRight className="event-arrow" size={20} />
+          </article>
+        )
+      })}
+    </div>
+  )
+}
+
+function AnnouncementList({ items }) {
+  if (!items.length) {
+    return <p className="muted">No announcements have been published yet.</p>
+  }
+
+  return (
+    <div className="announcement-list">
+      {items.map(item => (
+        <article className="announcement" key={item.id}>
+          <div>
+            <span className="eyebrow">OFFICIAL UPDATE</span>
+            <h3>{item.title}</h3>
+            <p>{item.body}</p>
+          </div>
+          <ArrowUpRight size={18} />
+        </article>
+      ))}
+    </div>
+  )
+}
+
+function EmptyState({ icon, title, text }) {
+  return (
+    <div className="empty-state">
+      {icon}
+      <h3>{title}</h3>
+      <p>{text}</p>
+    </div>
+  )
+}
+
+function AdminPanel({
+  session, signOut, addItem, deleteItem,
+  events, announcements, results, gallery, notice
+}) {
+  const [tab, setTab] = useState('events')
+  const [form, setForm] = useState({})
+
+  const config = {
+    events: {
+      table: 'events',
+      fields: ['title', 'category', 'description']
+    },
+    announcements: {
+      table: 'announcements',
+      fields: ['title', 'body']
+    },
+    results: {
+      table: 'results',
+      fields: ['event_name', 'participant_name', 'position', 'points']
+    },
+    gallery: {
+      table: 'gallery_items',
+      fields: ['image_url', 'caption']
+    }
+  }
+
+  const data = { events, announcements, results, gallery }
+  const current = config[tab]
+
+  async function submit(e) {
+    e.preventDefault()
+
+    await addItem(current.table, {
+      ...form,
+      published: true
+    })
+
+    setForm({})
+  }
+
+  return (
+    <div className="admin-panel">
+      <div className="admin-heading">
+        <div>
+          <span className="eyebrow">SIGNED IN</span>
+          <p>{session.user.email}</p>
+        </div>
+        <button className="outline-button" onClick={signOut}>
+          <LogOut size={15} /> Sign out
+        </button>
+      </div>
+
+      <div className="admin-tabs">
+        {Object.keys(config).map(name => (
+          <button
+            key={name}
+            className={tab === name ? 'selected' : ''}
+            onClick={() => setTab(name)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+
+      <form className="admin-form" onSubmit={submit}>
+        <h3>Add {tab.slice(0, -1)}</h3>
+
+        {current.fields.map(field => (
+          <label key={field}>
+            {field.replace('_', ' ')}
+            <input
+              value={form[field] || ''}
+              onChange={e => setForm({
+                ...form,
+                [field]: e.target.value
+              })}
+              required={field === current.fields[0]}
+            />
+          </label>
+        ))}
+
+        <button className="dark-button" type="submit">
+          Publish
+        </button>
+      </form>
+
+      <h3>Current {tab}</h3>
+
+      {(data[tab] || []).map(item => (
+        <div className="admin-item" key={item.id}>
+          <span>
+            {item.title || item.event_name || item.image_url}
+          </span>
+          <button onClick={() => deleteItem(current.table, item.id)}>
+            Delete
+          </button>
+        </div>
+      ))}
+
+      {notice && <p className="notice">{notice}</p>}
+    </div>
+  )
+}
