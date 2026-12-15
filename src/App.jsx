@@ -7,14 +7,14 @@ import {
 } from 'lucide-react'
 
 const defaultSiteText = {
-  brand_name: 'YAVANIKA',
+  brand_name: 'യവനിക ',
   brand_subtitle: 'THE CAMPUS ARTS FESTIVAL',
   hero_eyebrow: 'CULTURE · CREATIVITY · COMMUNITY',
-  hero_title_line1: 'A stage for',
-  hero_title_line2: 'every story.',
+  hero_title_line1: 'St THOMAS COLLEGE',
+  hero_title_line2: 'PALAI.',
   hero_description: 'One campus. Many voices. A celebration of art, talent and the energy that brings us together.',
   hero_cta: 'Explore the festival',
-  hero_symbol: 'യ',
+  hero_symbol: 'ഐക്യ കലാലയ യൂണിയൻ   ',
   hero_caption: 'ROOTED IN CULTURE · OPEN TO EVERY VOICE',
   hero_bottom_left: 'A CELEBRATION OF MANY FORMS',
   intro_eyebrow: 'THE SPIRIT OF YAVANIKA',
