@@ -581,116 +581,15 @@ export default function App() {
               {notice && <p className="notice">{notice}</p>}
             </form>
           ) : (
-            <AdminPanel
-              session={session}
-              signOut={signOut}
-              addItem={addItem}
-              updateItem={updateItem}
-              deleteItem={deleteItem}
-              events={events}
-              stages={stages}
-              announcements={announcements}
-              results={results}
-              gallery={gallery}
-              notice={notice}
-            />
-          )}
-        </main>
-      )}
-
-      <footer className="footer">
-        <div className="footer-brand">
-          <span className="brand-mark">Y</span>
-          <strong>YAVANIKA</strong>
-        </div>
-        <p>Many voices. One celebration.</p>
-        <small>© {new Date().getFullYear()} Yavanika Festival</small>
-      </footer>
-
-      {!hasSupabase && (
-        <div className="setup-hint">
-          Preview mode · Supabase not connected
-        </div>
-      )}
-    </div>
-  )
-}
-
-function SectionTitle({ eyebrow, title, detail }) {
-  return (
-    <div className="section-title">
-      <span className="eyebrow">{eyebrow}</span>
-      <h2>{title}</h2>
-      {detail && <p>{detail}</p>}
-    </div>
-  )
-}
-
-function EventGrid({ events, stages }) {
-  return (
-    <div className="event-grid">
-      {events.map((event, index) => {
-        const Icon = iconMap[event.icon] || Music2
-        const stage = stages.find(item => item.id === event.stage_id)
-
-        return (
-          <article className={`event-card card-${index % 4}`} key={event.id}>
-            <div className="event-card-top">
-              <span>0{index + 1}</span>
-              <Icon size={25} />
-            </div>
-            <div>
-              <small>{event.category}</small>
-              <h3>{event.title}</h3>
-              <p>{event.description}</p>
-              {stage && <small>Stage: {stage.name}</small>}
-            </div>
-            <ArrowUpRight className="event-arrow" size={20} />
-          </article>
-        )
-      })}
-    </div>
-  )
-}
-
-function AnnouncementList({ items }) {
-  if (!items.length) {
-    return <p className="muted">No announcements have been published yet.</p>
-  }
-
-  return (
-    <div className="announcement-list">
-      {items.map(item => (
-        <article className="announcement" key={item.id}>
-          <div>
-            <span className="eyebrow">OFFICIAL UPDATE</span>
-            <h3>{item.title}</h3>
-            <p>{item.body}</p>
-          </div>
-          <ArrowUpRight size={18} />
-        </article>
-      ))}
-    </div>
-  )
-}
-
-function EmptyState({ icon, title, text }) {
-  return (
-    <div className="empty-state">
-      {icon}
-      <h3>{title}</h3>
-      <p>{text}</p>
-    </div>
-  )
-}
-
 function AdminPanel({
   session, signOut, addItem, updateItem, deleteItem,
   events, stages, announcements, results, gallery, notice
 }) {
-  const [tab, setTab] = useState('events')
+  const [tab, setTab] = useState('announcements')
   const [form, setForm] = useState({})
   const [stageEdits, setStageEdits] = useState({})
+  const [editingId, setEditingId] = useState(null)
+  const [editForm, setEditForm] = useState({})
 
   const config = {
     events: {
@@ -731,6 +630,14 @@ function AdminPanel({
     if (success) setForm({})
   }
 
+  async function saveEdit(id) {
+    const success = await updateItem(current.table, id, editForm)
+    if (success) {
+      setEditingId(null)
+      setEditForm({})
+    }
+  }
+
   async function submitStage(e) {
     e.preventDefault()
 
@@ -765,19 +672,22 @@ function AdminPanel({
       </div>
 
       <div className="admin-tabs">
-        {['events', 'stages', 'announcements', 'results', 'gallery'].map(name => (
+        {['announcements', 'results', 'events', 'stages', 'gallery'].map(name => (
           <button
             key={name}
             className={tab === name ? 'selected' : ''}
             onClick={() => {
               setTab(name)
               setForm({})
+              setEditingId(null)
             }}
           >
             {name}
           </button>
         ))}
       </div>
+
+      {notice && <p className="notice">{notice}</p>}
 
       {tab === 'stages' ? (
         <>
@@ -859,14 +769,30 @@ function AdminPanel({
             {current.fields.map(field => (
               <label key={field}>
                 {field.replace('_', ' ')}
-                <input
-                  value={form[field] || ''}
-                  onChange={e => setForm({
-                    ...form,
-                    [field]: e.target.value
-                  })}
-                  required={field === current.fields[0]}
-                />
+                {field === 'body' || field === 'description' ? (
+                  <textarea
+                    rows={3}
+                    value={form[field] || ''}
+                    onChange={e => setForm({
+                      ...form,
+                      [field]: e.target.value
+                    })}
+                    required={field === current.fields[0]}
+                  />
+                ) : (
+                  <input
+                    value={form[field] || ''}
+                    onChange={e => setForm({
+                      ...form,
+                      [field]: e.target.value
+                    })}
+                    placeholder={
+                      field === 'position' ? 'e.g. First Prize' :
+                      field === 'points' ? 'e.g. 10 pts' : ''
+                    }
+                    required={field === current.fields[0]}
+                  />
+                )}
               </label>
             ))}
 
@@ -897,26 +823,92 @@ function AdminPanel({
 
           <h3>Current {tab}</h3>
 
+          {(data[tab] || []).length === 0 && (
+            <p className="muted">No {tab} published yet.</p>
+          )}
+
           {(data[tab] || []).map(item => (
             <div className="admin-item" key={item.id}>
-              <span>
-                {item.title || item.event_name || item.image_url}
-                {tab === 'events' && item.stage_id && (
-                  <small>
-                    {' — '}
-                    {stages.find(s => s.id === item.stage_id)?.name || 'Stage'}
-                  </small>
-                )}
-              </span>
-              <button onClick={() => deleteItem(current.table, item.id)}>
-                Delete
-              </button>
+              {editingId === item.id ? (
+                <div className="admin-edit-box" style={{ width: '100%' }}>
+                  {current.fields.map(field => (
+                    <label key={field}>
+                      {field.replace('_', ' ')}
+                      <input
+                        value={editForm[field] ?? ''}
+                        onChange={e => setEditForm({
+                          ...editForm,
+                          [field]: e.target.value
+                        })}
+                      />
+                    </label>
+                  ))}
+                  <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+                    <button
+                      type="button"
+                      className="dark-button"
+                      onClick={() => saveEdit(item.id)}
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      className="outline-button"
+                      onClick={() => setEditingId(null)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <span>
+                    <strong>{item.title || item.event_name || item.image_url}</strong>
+                    {tab === 'announcements' && item.body && (
+                      <small style={{ display: 'block' }}>{item.body}</small>
+                    )}
+                    {tab === 'results' && (
+                      <small style={{ display: 'block' }}>
+                        {item.participant_name}
+                        {item.position ? ` · ${item.position}` : ''}
+                        {item.points ? ` (${item.points})` : ''}
+                      </small>
+                    )}
+                    {tab === 'events' && item.stage_id && (
+                      <small>
+                        {' — '}
+                        {stages.find(s => s.id === item.stage_id)?.name || 'Stage'}
+                      </small>
+                    )}
+                  </span>
+
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingId(item.id)
+                        const initial = {}
+                        current.fields.forEach(f => {
+                          initial[f] = item[f] || ''
+                        })
+                        setEditForm(initial)
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteItem(current.table, item.id)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           ))}
         </>
       )}
-
-      {notice && <p className="notice">{notice}</p>}
     </div>
   )
 }
