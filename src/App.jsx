@@ -57,6 +57,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [events, setEvents] = useState(sampleEvents)
   const [stages, setStages] = useState([])
+  const [schedule, setSchedule] = useState([])
   const [announcements, setAnnouncements] = useState(sampleAnnouncements)
   const [results, setResults] = useState([])
   const [gallery, setGallery] = useState([])
