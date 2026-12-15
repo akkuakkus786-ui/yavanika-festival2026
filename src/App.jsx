@@ -383,7 +383,7 @@ export default function App() {
         {schedule.map((item, index) => (
           <article className="card" key={index}>
             <h3>{item['Item']}</h3>
-            <p><strong>Stage:</strong> <p><strong>Stage:</strong> {item['Stage']}</p></p>
+            <p><strong>Stage:</strong> {item['Stage']}</p>
             <p><strong>Venue:</strong> {item['Venue']}</p>
             <p><strong>Time:</strong> {item['Start Time']}</p>
             <p><strong>Category:</strong> {item['Category']}</p>
