@@ -363,20 +363,39 @@ export default function App() {
         </main>
       )}
 
-      {page === 'Schedule' && (
-        <main className="section page">
-          <SectionTitle
-            eyebrow="PLAN YOUR FESTIVAL"
-            title="The schedule."
-            detail="Official dates, venues and timings will appear here."
-          />
-          <EmptyState
-            icon={<CalendarDays />}
-            title="Schedule coming soon"
-            text="The organising team has not published the programme yet."
-          />
-        </main>
-      )}
+      
+{page === 'Schedule' && (
+  <main className="section page">
+    <SectionTitle
+      eyebrow="PLAN YOUR FESTIVAL"
+      title="The schedule."
+      detail="Explore the official festival programme."
+    />
+
+    {schedule.length === 0 ? (
+      <EmptyState
+        icon={<CalendarDays />}
+        title="No schedule available"
+        text="The programme will appear here once it is published."
+      />
+    ) : (
+      <div className="schedule-list">
+        {schedule.map((item, index) => (
+          <article className="card" key={index}>
+            <h3>{item['Item']}</h3>
+            <p><strong>Stage:</strong> {item['Stage']}</p>
+            <p><strong>Venue:</strong> {item['Venue']}</p>
+            <p><strong>Time:</strong> {item['Start Time']}</p>
+            <p><strong>Category:</strong> {item['Category']}</p>
+            <p><strong>Section:</strong> {item['B/G/All']}</p>
+            <p><strong>Item Code:</strong> {item['Item Code']}</p>
+          </article>
+        ))}
+      </div>
+    )}
+  </main>
+)}
+
 
       {page === 'Results' && (
         <main className="section page">
