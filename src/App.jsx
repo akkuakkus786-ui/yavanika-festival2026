@@ -57,6 +57,7 @@ export default function App() {
   const [events, setEvents] = useState(sampleEvents)
   const [stages, setStages] = useState([])
   const [schedule, setSchedule] = useState([])
+  const [selectedStage, setSelectedStage] = useState('All')
   const [announcements, setAnnouncements] = useState(sampleAnnouncements)
   const [results, setResults] = useState([])
   const [gallery, setGallery] = useState([])
@@ -200,6 +201,12 @@ export default function App() {
   ).sort(([stageA], [stageB]) =>
     stageA.localeCompare(stageB, undefined, { numeric: true })
   )
+
+  // Filter sections based on active stage button
+  const visibleSchedule =
+    selectedStage === 'All'
+      ? groupedSchedule
+      : groupedSchedule.filter(([stage]) => stage === selectedStage)
 
   return (
     <div className="app">
@@ -393,51 +400,74 @@ export default function App() {
               text="The programme will appear here once it is published."
             />
           ) : (
-            groupedSchedule.map(([stage, group]) => (
-              <section className="stage-section" key={stage}>
-                <h2 className="stage-heading">
-                  {stage} {group.venue ? `— ${group.venue}` : ''}
-                </h2>
+            <>
+              <div className="stage-filter-bar" role="tablist" aria-label="Filter schedule by stage">
+                <button
+                  type="button"
+                  className={selectedStage === 'All' ? 'stage-filter-btn active' : 'stage-filter-btn'}
+                  onClick={() => setSelectedStage('All')}
+                >
+                  All Stages
+                </button>
 
-                <div className="schedule-grid">
-                  {group.items.map((item, index) => (
-                    <article
-                      className="schedule-card"
-                      key={item['Item Code'] || index}
-                    >
-                      <div className="schedule-card-top">
-                        <span className="schedule-time">
-                          {item['Start Time'] || 'Time TBA'}
-                        </span>
-                        <span className="schedule-section">
-                          {item['B/G/All'] || 'All'}
-                        </span>
-                      </div>
+                {groupedSchedule.map(([stage]) => (
+                  <button
+                    type="button"
+                    key={stage}
+                    className={selectedStage === stage ? 'stage-filter-btn active' : 'stage-filter-btn'}
+                    onClick={() => setSelectedStage(stage)}
+                  >
+                    {stage}
+                  </button>
+                ))}
+              </div>
 
-                      <h3 className="schedule-item-title">
-                        {item['Item'] || 'Untitled item'}
-                      </h3>
+              {visibleSchedule.map(([stage, group]) => (
+                <section className="stage-section" key={stage}>
+                  <h2 className="stage-heading">
+                    {stage} {group.venue ? `— ${group.venue}` : ''}
+                  </h2>
 
-                      <div className="schedule-details">
-                        <p>
-                          <strong>Stage:</strong> {item['Stage'] || '—'}
-                        </p>
-                        <p>
-                          <strong>Venue:</strong> {item['Venue'] || '—'}
-                        </p>
-                        <p>
-                          <strong>Category:</strong> {item['Category'] || '—'}
-                        </p>
-                      </div>
+                  <div className="schedule-grid">
+                    {group.items.map((item, index) => (
+                      <article
+                        className="schedule-card"
+                        key={item['Item Code'] || index}
+                      >
+                        <div className="schedule-card-top">
+                          <span className="schedule-time">
+                            {item['Start Time'] || 'Time TBA'}
+                          </span>
+                          <span className="schedule-section">
+                            {item['B/G/All'] || 'All'}
+                          </span>
+                        </div>
 
-                      <div className="schedule-card-footer">
-                        Item Code: {item['Item Code'] || '—'}
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </section>
-            ))
+                        <h3 className="schedule-item-title">
+                          {item['Item'] || 'Untitled item'}
+                        </h3>
+
+                        <div className="schedule-details">
+                          <p>
+                            <strong>Stage:</strong> {item['Stage'] || '—'}
+                          </p>
+                          <p>
+                            <strong>Venue:</strong> {item['Venue'] || '—'}
+                          </p>
+                          <p>
+                            <strong>Category:</strong> {item['Category'] || '—'}
+                          </p>
+                        </div>
+
+                        <div className="schedule-card-footer">
+                          Item Code: {item['Item Code'] || '—'}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </>
           )}
         </main>
       )}
