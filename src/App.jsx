@@ -364,6 +364,7 @@ export default function App() {
       )}
 
       
+
 {page === 'Schedule' && (
   <main className="section page">
     <SectionTitle
@@ -379,20 +380,44 @@ export default function App() {
         text="The programme will appear here once it is published."
       />
     ) : (
-      <div className="schedule-list">
+      <div className="schedule-grid">
         {schedule.map((item, index) => (
-          <article className="card" key={index}>
-            <h3>{item['Item']}</h3>
-            <p><strong>Stage:</strong> {item['Stage']}</p>
-            <p><strong>Venue:</strong> {item['Venue']}</p>
-            <p><strong>Time:</strong> {item['Start Time']}</p>
-            <p><strong>Category:</strong> {item['Category']}</p>
-            <p><strong>Section:</strong> {item['B/G/All']}</p>
-            <p><strong>Item Code:</strong> {item['Item Code']}</p>
+          <article className="schedule-card" key={index}>
+            <div className="schedule-card-top">
+              <span className="schedule-time">
+                {item['Start Time'] || 'Time TBA'}
+              </span>
+              <span className="schedule-section">
+                {item['B/G/All'] || 'All'}
+              </span>
+            </div>
+
+            <h3 className="schedule-item-title">
+              {item['Item'] || 'Untitled item'}
+            </h3>
+
+            <div className="schedule-details">
+              <p>
+                <strong>Stage:</strong> {item['Stage'] || '—'}
+              </p>
+              <p>
+                <strong>Venue:</strong> {item['Venue'] || '—'}
+              </p>
+              <p>
+                <strong>Category:</strong> {item['Category'] || '—'}
+              </p>
+            </div>
+
+            <div className="schedule-card-footer">
+              Item Code: {item['Item Code'] || '—'}
+            </div>
           </article>
         ))}
       </div>
     )}
+  </main>
+)}
+
   </main>
 )}
 
