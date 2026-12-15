@@ -2,18 +2,19 @@ import { useEffect, useState } from 'react'
 import { supabase, hasSupabase } from './supabase'
 import {
   Menu, X, Music2, Drama, Palette, Trophy,
-  CalendarDays, Image, LogIn, LogOut, ArrowUpRight, Upload, Plus, Trash2
+  CalendarDays, Image, LogIn, LogOut, ArrowUpRight, Upload,
+  BookOpen, Lightbulb, Ship, Sparkles, Gem, Plus, Trash2
 } from 'lucide-react'
 
 const defaultSiteText = {
-  brand_name: 'YAVANIKA',
-  brand_subtitle: 'THE CAMPUS ARTS FESTIVAL',
+  brand_name: 'യവനിക ',
+  brand_subtitle: 'ഐക്യ കലാലയ യൂണിയൻ',
   hero_eyebrow: 'CULTURE · CREATIVITY · COMMUNITY',
-  hero_title_line1: 'A stage for',
-  hero_title_line2: 'every story.',
-  hero_description: 'One campus. Many voices. A celebration of art, talent and the energy that brings us together.',
+  hero_title_line1: 'St Thomas College',
+  hero_title_line2: 'Palai.',
+  hero_description: 'art and literary festival.',
   hero_cta: 'Explore the festival',
-  hero_symbol: 'യ',
+  hero_symbol: 'ഐക്യ കലാലയ യൂണിയൻ',
   hero_caption: 'ROOTED IN CULTURE · OPEN TO EVERY VOICE',
   hero_bottom_left: 'A CELEBRATION OF MANY FORMS',
   intro_eyebrow: 'THE SPIRIT OF YAVANIKA',
@@ -39,13 +40,13 @@ const defaultSiteText = {
   schedule_title: 'The schedule.',
   schedule_detail: 'Explore the official festival programme.',
   results_eyebrow: 'THE SCOREBOARD',
-  results_title: 'Results & recognition.',
+  results_title: 'Results.',
   results_detail: 'Celebrating participation, performance and achievement.',
   gallery_eyebrow: 'MOMENTS THAT MATTER',
   gallery_title: 'The gallery.',
   gallery_detail: 'Memories of the people and performances of Yavanika.',
   announcements_eyebrow: 'OFFICIAL UPDATES',
-  announcements_title: 'Stay in the loop.',
+  announcements_title: 'Stay UPDATED.',
   announcements_detail: 'Announcements from the organising team.',
   footer_tagline: 'Many voices. One celebration.'
 }
@@ -53,30 +54,58 @@ const defaultSiteText = {
 const sampleEvents = [
   {
     id: 1,
-    title: 'Stage & Sound',
-    category: 'Music',
-    description: 'Live performances, bands and music from across campus.',
-    icon: 'music'
-  },
-  {
-    id: 2,
-    title: 'Movement & Expression',
-    category: 'Dance',
-    description: 'Classical, contemporary and traditional dance.',
+    title: 'വെള്ളിത്തിര',
+    category: 'Stage 1 · Auditorium',
+    description: 'Dance, mime, skit & stage performances.',
     icon: 'dance'
   },
   {
+    id: 2,
+    title: 'ഗ്രാമഫോൺ',
+    category: 'Stage 2 · Library Hall',
+    description: 'Classical, light & western music.',
+    icon: 'music'
+  },
+  {
     id: 3,
-    title: 'Theatre & Media',
-    category: 'Theatre & Media',
-    description: 'Drama, short films, skits and storytelling.',
-    icon: 'theatre'
+    title: 'കഥ പറയുമ്പോൾ',
+    category: 'Stage 3 · Tisserant Hall',
+    description: 'Elocution, poetry recitation & literary recitals.',
+    icon: 'book'
   },
   {
     id: 4,
-    title: 'Art & Making',
-    category: 'Fine Arts',
-    description: 'Painting, craft, illustration and visual creativity.',
+    title: 'തിളക്കം',
+    category: 'Stage 4 · Room A1-8',
+    description: 'Hindi & English elocution.',
+    icon: 'bulb'
+  },
+  {
+    id: 5,
+    title: 'പത്തേമാരി',
+    category: 'Stage 5 · Room A2-5',
+    description: 'Kathaprasangam & Malayalam elocution.',
+    icon: 'ship'
+  },
+  {
+    id: 6,
+    title: 'വാൽക്കണ്ണാടി',
+    category: 'Stage 6 · Room B3-5',
+    description: 'English poetry & Chakyarkoothu.',
+    icon: 'mirror'
+  },
+  {
+    id: 7,
+    title: 'മാണിക്യക്കല്ല്',
+    category: 'Stage 7 · Room B2-8',
+    description: 'Malayalam poem recitation.',
+    icon: 'diamond'
+  },
+  {
+    id: 8,
+    title: 'രാപ്പകൽ',
+    category: 'Stage 8 · St. Joseph Hall',
+    description: 'Classical vocal & Sanskrit music.',
     icon: 'art'
   }
 ]
@@ -93,7 +122,12 @@ const iconMap = {
   music: Music2,
   dance: Drama,
   theatre: Drama,
-  art: Palette
+  art: Palette,
+  book: BookOpen,
+  bulb: Lightbulb,
+  ship: Ship,
+  mirror: Sparkles,
+  diamond: Gem
 }
 
 const POINT_RULES = {
