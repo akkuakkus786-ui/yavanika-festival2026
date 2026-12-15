@@ -39,13 +39,13 @@ const defaultSiteText = {
   schedule_title: 'The schedule.',
   schedule_detail: 'Explore the official festival programme.',
   results_eyebrow: 'THE SCOREBOARD',
-  results_title: 'Results & recognition.',
+  results_title: 'Results.',
   results_detail: 'Celebrating participation, performance and achievement.',
   gallery_eyebrow: 'MOMENTS THAT MATTER',
   gallery_title: 'The gallery.',
   gallery_detail: 'Memories of the people and performances of Yavanika.',
   announcements_eyebrow: 'OFFICIAL UPDATES',
-  announcements_title: 'Stay in the loop.',
+  announcements_title: 'Stay UPDATED.',
   announcements_detail: 'Announcements from the organising team.',
   footer_tagline: 'Many voices. One celebration.'
 }
@@ -53,30 +53,58 @@ const defaultSiteText = {
 const sampleEvents = [
   {
     id: 1,
-    title: 'Stage & Sound',
-    category: 'Music',
-    description: 'Live performances, bands and music from across campus.',
-    icon: 'music'
-  },
-  {
-    id: 2,
-    title: 'Movement & Expression',
-    category: 'Dance',
-    description: 'Classical, contemporary and traditional dance.',
+    title: 'Stage 1',
+    category: 'വെള്ളിത്തിര ',
+    description: 'Auditorium.',
     icon: 'dance'
   },
   {
+    id: 2,
+    title: 'ഗ്രാമഫോൺ ',
+    category: 'library Hall',
+    description: 'Classical.',
+    icon: 'music'
+  },
+  {
     id: 3,
-    title: 'Theatre & Media',
-    category: 'Theatre & Media',
-    description: 'Drama, short films, skits and storytelling.',
-    icon: 'theatre'
+    title: 'കഥ പറയുമ്പോൾ ',
+    category: 'Tissarant Hall',
+    description: 'story.',
+    icon: 'book'
   },
   {
     id: 4,
-    title: 'Art & Making',
-    category: 'Fine Arts',
+    title: 'തിളക്കം ',
+    category: 'A1-8',
+    description: 'LIGHT.',
+    icon: 'BULB'
+  }
+  {
+    id: 5,
+    title: 'പത്തേമാരി ',
+    category: 'A2-5',
+    description: 'MIGRATION.',
+    icon: 'ship'
+  }
+{
+    id: 6,
+    title: 'വാൽക്കണ്ണാടി',
+    category: 'B3-5',
     description: 'Painting, craft, illustration and visual creativity.',
+    icon: 'sword'
+  }
+{
+    id: 7,
+    title: 'മാണിക്യക്കല്ല്',
+    category: 'B2-8',
+    description: 'illustration.',
+    icon: 'diomond'
+  }
+{
+    id: 8,
+    title: 'രാപ്പകൽ',
+    category: 'St Joseph Hall',
+    description: 'creativity.',
     icon: 'art'
   }
 ]
