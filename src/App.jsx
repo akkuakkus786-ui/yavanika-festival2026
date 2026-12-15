@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import { supabase, hasSupabase } from './supabase'
 import {
@@ -78,16 +77,16 @@ export default function App() {
   }
 
   async function loadData() {
-  if (!hasSupabase) return
+    if (!hasSupabase) return
 
-  const { data: scheduleData, error: scheduleError } =
-    await supabase.from('Schedule').select('*')
+    const { data: scheduleData, error: scheduleError } =
+      await supabase.from('Schedule').select('*')
 
-  if (!scheduleError && scheduleData) {
-    setSchedule(scheduleData)
-  }
+    if (!scheduleError && scheduleData) {
+      setSchedule(scheduleData)
+    }
 
-  const [e, a, r, g, s] = await Promise.all([
+    const [e, a, r, g, s] = await Promise.all([
       supabase.from('events').select('*')
         .eq('published', true).order('sort_order'),
       supabase.from('announcements').select('*')
@@ -185,9 +184,25 @@ export default function App() {
     if (!error) await loadData()
   }
 
+  // Group schedule items by Stage and sort Stage 1 -> Stage 8
+  const groupedSchedule = Object.entries(
+    schedule.reduce((acc, item) => {
+      const stageKey = item['Stage'] || 'Other'
+      if (!acc[stageKey]) {
+        acc[stageKey] = {
+          venue: item['Venue'],
+          items: []
+        }
+      }
+      acc[stageKey].items.push(item)
+      return acc
+    }, {})
+  ).sort(([stageA], [stageB]) =>
+    stageA.localeCompare(stageB, undefined, { numeric: true })
+  )
+
   return (
     <div className="app">
-
       <header className="topbar">
         <button className="brand" onClick={() => navigate('Home')}>
           <span className="brand-mark">Y</span>
@@ -363,66 +378,69 @@ export default function App() {
         </main>
       )}
 
-      
+      {page === 'Schedule' && (
+        <main className="section page">
+          <SectionTitle
+            eyebrow="PLAN YOUR FESTIVAL"
+            title="The schedule."
+            detail="Explore the official festival programme."
+          />
 
-{page === 'Schedule' && (
-  <main className="section page">
-    <SectionTitle
-      eyebrow="PLAN YOUR FESTIVAL"
-      title="The schedule."
-      detail="Explore the official festival programme."
-    />
+          {schedule.length === 0 ? (
+            <EmptyState
+              icon={<CalendarDays />}
+              title="No schedule available"
+              text="The programme will appear here once it is published."
+            />
+          ) : (
+            groupedSchedule.map(([stage, group]) => (
+              <section className="stage-section" key={stage}>
+                <h2 className="stage-heading">
+                  {stage} {group.venue ? `— ${group.venue}` : ''}
+                </h2>
 
-    {schedule.length === 0 ? (
-      <EmptyState
-        icon={<CalendarDays />}
-        title="No schedule available"
-        text="The programme will appear here once it is published."
-      />
-    ) : (
-      <div className="schedule-grid">
-        {schedule.map((item, index) => (
-          <article className="schedule-card" key={index}>
-            <div className="schedule-card-top">
-              <span className="schedule-time">
-                {item['Start Time'] || 'Time TBA'}
-              </span>
-              <span className="schedule-section">
-                {item['B/G/All'] || 'All'}
-              </span>
-            </div>
+                <div className="schedule-grid">
+                  {group.items.map((item, index) => (
+                    <article
+                      className="schedule-card"
+                      key={item['Item Code'] || index}
+                    >
+                      <div className="schedule-card-top">
+                        <span className="schedule-time">
+                          {item['Start Time'] || 'Time TBA'}
+                        </span>
+                        <span className="schedule-section">
+                          {item['B/G/All'] || 'All'}
+                        </span>
+                      </div>
 
-            <h3 className="schedule-item-title">
-              {item['Item'] || 'Untitled item'}
-            </h3>
+                      <h3 className="schedule-item-title">
+                        {item['Item'] || 'Untitled item'}
+                      </h3>
 
-            <div className="schedule-details">
-              <p>
-                <strong>Stage:</strong> {item['Stage'] || '—'}
-              </p>
-              <p>
-                <strong>Venue:</strong> {item['Venue'] || '—'}
-              </p>
-              <p>
-                <strong>Category:</strong> {item['Category'] || '—'}
-              </p>
-            </div>
+                      <div className="schedule-details">
+                        <p>
+                          <strong>Stage:</strong> {item['Stage'] || '—'}
+                        </p>
+                        <p>
+                          <strong>Venue:</strong> {item['Venue'] || '—'}
+                        </p>
+                        <p>
+                          <strong>Category:</strong> {item['Category'] || '—'}
+                        </p>
+                      </div>
 
-            <div className="schedule-card-footer">
-              Item Code: {item['Item Code'] || '—'}
-            </div>
-          </article>
-        ))}
-      </div>
-    )}
-  </main>
-)}
-
-  </main>
-)}
-  </main>
-)}
-
+                      <div className="schedule-card-footer">
+                        Item Code: {item['Item Code'] || '—'}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            ))
+          )}
+        </main>
+      )}
 
       {page === 'Results' && (
         <main className="section page">
