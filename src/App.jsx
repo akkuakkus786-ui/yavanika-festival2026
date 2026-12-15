@@ -2,25 +2,27 @@ import { useEffect, useState } from 'react'
 import { supabase, hasSupabase } from './supabase'
 import {
   Menu, X, Music2, Drama, Palette, Trophy,
-  CalendarDays, Image, LogIn, LogOut, ArrowUpRight, Upload,
-  BookOpen, Lightbulb, Ship, Sparkles, Gem
+  CalendarDays, Image, LogIn, LogOut, ArrowUpRight, Upload, Plus, Trash2
 } from 'lucide-react'
 
 const defaultSiteText = {
-  brand_name: 'യവനിക ',
-  brand_subtitle: 'ഐക്യ കലാലയ യൂണിയൻ',
+  brand_name: 'YAVANIKA',
+  brand_subtitle: 'THE CAMPUS ARTS FESTIVAL',
   hero_eyebrow: 'CULTURE · CREATIVITY · COMMUNITY',
-  hero_title_line1: 'St Thomas College',
-  hero_title_line2: 'Palai.',
-  hero_description: 'art and literary festival.',
+  hero_title_line1: 'A stage for',
+  hero_title_line2: 'every story.',
+  hero_description: 'One campus. Many voices. A celebration of art, talent and the energy that brings us together.',
   hero_cta: 'Explore the festival',
-  hero_symbol: 'ഐക്യ കലാലയ യൂണിയൻ',
+  hero_symbol: 'യ',
   hero_caption: 'ROOTED IN CULTURE · OPEN TO EVERY VOICE',
   hero_bottom_left: 'A CELEBRATION OF MANY FORMS',
   intro_eyebrow: 'THE SPIRIT OF YAVANIKA',
   intro_title_line1: 'Tradition in our roots.',
   intro_title_line2: 'New energy on stage.',
   intro_body: "Inspired by Kerala's rich artistic heritage and the imagination of today's students, Yavanika creates room for every performer, maker and storyteller to be seen.",
+  events_home_eyebrow: 'FIND YOUR EXPRESSION',
+  events_home_title: 'The festival, in every form.',
+  events_home_detail: 'Explore the spaces where talent takes the spotlight.',
   quote_eyebrow: 'MORE THAN A FESTIVAL',
   quote_line1: 'A thousand ways to express.',
   quote_line2: 'One place to belong.',
@@ -37,13 +39,13 @@ const defaultSiteText = {
   schedule_title: 'The schedule.',
   schedule_detail: 'Explore the official festival programme.',
   results_eyebrow: 'THE SCOREBOARD',
-  results_title: 'Results.',
+  results_title: 'Results & recognition.',
   results_detail: 'Celebrating participation, performance and achievement.',
   gallery_eyebrow: 'MOMENTS THAT MATTER',
   gallery_title: 'The gallery.',
   gallery_detail: 'Memories of the people and performances of Yavanika.',
   announcements_eyebrow: 'OFFICIAL UPDATES',
-  announcements_title: 'Stay UPDATED.',
+  announcements_title: 'Stay in the loop.',
   announcements_detail: 'Announcements from the organising team.',
   footer_tagline: 'Many voices. One celebration.'
 }
@@ -51,58 +53,30 @@ const defaultSiteText = {
 const sampleEvents = [
   {
     id: 1,
-    title: 'വെള്ളിത്തിര',
-    category: 'Stage 1 · Auditorium',
-    description: 'Dance, mime, skit & stage performances.',
-    icon: 'dance'
-  },
-  {
-    id: 2,
-    title: 'ഗ്രാമഫോൺ',
-    category: 'Stage 2 · Library Hall',
-    description: 'Classical, light & western music.',
+    title: 'Stage & Sound',
+    category: 'Music',
+    description: 'Live performances, bands and music from across campus.',
     icon: 'music'
   },
   {
+    id: 2,
+    title: 'Movement & Expression',
+    category: 'Dance',
+    description: 'Classical, contemporary and traditional dance.',
+    icon: 'dance'
+  },
+  {
     id: 3,
-    title: 'കഥ പറയുമ്പോൾ',
-    category: 'Stage 3 · Tisserant Hall',
-    description: 'Elocution, poetry recitation & literary recitals.',
-    icon: 'book'
+    title: 'Theatre & Media',
+    category: 'Theatre & Media',
+    description: 'Drama, short films, skits and storytelling.',
+    icon: 'theatre'
   },
   {
     id: 4,
-    title: 'തിളക്കം',
-    category: 'Stage 4 · Room A1-8',
-    description: 'Hindi & English elocution.',
-    icon: 'bulb'
-  },
-  {
-    id: 5,
-    title: 'പത്തേമാരി',
-    category: 'Stage 5 · Room A2-5',
-    description: 'Kathaprasangam & Malayalam elocution.',
-    icon: 'ship'
-  },
-  {
-    id: 6,
-    title: 'വാൽക്കണ്ണാടി',
-    category: 'Stage 6 · Room B3-5',
-    description: 'English poetry & Chakyarkoothu.',
-    icon: 'mirror'
-  },
-  {
-    id: 7,
-    title: 'മാണിക്യക്കല്ല്',
-    category: 'Stage 7 · Room B2-8',
-    description: 'Malayalam poem recitation.',
-    icon: 'diamond'
-  },
-  {
-    id: 8,
-    title: 'രാപ്പകൽ',
-    category: 'Stage 8 · St. Joseph Hall',
-    description: 'Classical vocal & Sanskrit music.',
+    title: 'Art & Making',
+    category: 'Fine Arts',
+    description: 'Painting, craft, illustration and visual creativity.',
     icon: 'art'
   }
 ]
@@ -119,12 +93,12 @@ const iconMap = {
   music: Music2,
   dance: Drama,
   theatre: Drama,
-  art: Palette,
-  book: BookOpen,
-  bulb: Lightbulb,
-  ship: Ship,
-  mirror: Sparkles,
-  diamond: Gem
+  art: Palette
+}
+
+const POINT_RULES = {
+  single: { '1st': 5, '2nd': 3, '3rd': 1 },
+  group: { '1st': 10, '2nd': 6, '3rd': 3 }
 }
 
 export default function App() {
@@ -326,6 +300,7 @@ export default function App() {
     if (!error) await loadData()
   }
 
+  // Group schedule items by Stage and sort Stage 1 -> Stage 8
   const groupedSchedule = Object.entries(
     schedule.reduce((acc, item) => {
       const stageKey = item['Stage'] || 'Other'
@@ -346,6 +321,19 @@ export default function App() {
     selectedStage === 'All'
       ? groupedSchedule
       : groupedSchedule.filter(([stage]) => stage === selectedStage)
+
+  // Automatically aggregate Department Leaderboard from published results
+  const departmentLeaderboard = Object.entries(
+    results.reduce((acc, item) => {
+      const dept = (item.department || item.team_name || '').trim()
+      if (!dept) return acc
+      const pts = Number(item.points) || 0
+      acc[dept] = (acc[dept] || 0) + pts
+      return acc
+    }, {})
+  )
+    .map(([department, totalPoints]) => ({ department, totalPoints }))
+    .sort((a, b) => b.totalPoints - a.totalPoints)
 
   return (
     <div className="app">
@@ -601,15 +589,47 @@ export default function App() {
             detail={t('results_detail')}
           />
 
+          {departmentLeaderboard.length > 0 && (
+            <section className="leaderboard-section" style={{ marginBottom: '2.5rem' }}>
+              <h3 className="stage-heading">Department Leaderboard</h3>
+              <div className="data-list">
+                {departmentLeaderboard.map((entry, idx) => (
+                  <div className="data-row" key={entry.department}>
+                    <div>
+                      <strong>
+                        #{idx + 1} · {entry.department}
+                      </strong>
+                    </div>
+                    <b>{entry.totalPoints} pts</b>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <h3 className="stage-heading">Event Results</h3>
+
           {results.length ? (
             <div className="data-list">
               {results.map(item => (
                 <div className="data-row" key={item.id}>
                   <div>
-                    <strong>{item.event_name}</strong>
-                    <small>{item.participant_name || item.team_name}</small>
+                    <strong>
+                      {item.item_code ? `[${item.item_code}] ` : ''}
+                      {item.event_name}
+                    </strong>
+                    <small style={{ display: 'block' }}>
+                      {item.position ? `${item.position} Prize` : ''}
+                      {item.participant_name ? ` · ${item.participant_name}` : ''}
+                      {(item.department || item.team_name)
+                        ? ` (${item.department || item.team_name})`
+                        : ''}
+                      {item.event_type
+                        ? ` · ${item.event_type === 'group' ? 'Group' : 'Single'}`
+                        : ''}
+                    </small>
                   </div>
-                  <b>{item.position || item.points || '—'}</b>
+                  <b>{item.points ? `${item.points} pts` : item.position || '—'}</b>
                 </div>
               ))}
             </div>
@@ -713,6 +733,7 @@ export default function App() {
               saveSiteText={saveSiteText}
               events={events}
               stages={stages}
+              schedule={schedule}
               announcements={announcements}
               results={results}
               gallery={gallery}
@@ -811,9 +832,9 @@ function EmptyState({ icon, title, text }) {
 function AdminPanel({
   session, signOut, addItem, updateItem, deleteItem,
   uploadPhoto, siteText, saveSiteText,
-  events, stages, announcements, results, gallery, notice
+  events, stages, schedule, announcements, results, gallery, notice
 }) {
-  const [tab, setTab] = useState('site_text')
+  const [tab, setTab] = useState('results')
   const [form, setForm] = useState({})
   const [textEdits, setTextEdits] = useState(siteText)
   const [photoFile, setPhotoFile] = useState(null)
@@ -823,9 +844,95 @@ function AdminPanel({
   const [editingId, setEditingId] = useState(null)
   const [editForm, setEditForm] = useState({})
 
+  // Batch Result Builder State
+  const [itemCode, setItemCode] = useState('')
+  const [eventName, setEventName] = useState('')
+  const [eventType, setEventType] = useState('single')
+  const [winners, setWinners] = useState({
+    '1st': [{ participant_name: '', department: '' }],
+    '2nd': [{ participant_name: '', department: '' }],
+    '3rd': [{ participant_name: '', department: '' }]
+  })
+
   useEffect(() => {
     setTextEdits(siteText)
   }, [siteText])
+
+  // Auto-fill Event Name when admin types a matching Item Code from Schedule
+  function handleItemCodeChange(code) {
+    setItemCode(code)
+    const match = schedule.find(
+      row => String(row['Item Code'] || '').trim() === code.trim()
+    )
+    if (match && match['Item']) {
+      setEventName(match['Item'])
+    }
+  }
+
+  function updateWinnerField(position, index, field, value) {
+    setWinners(prev => {
+      const updated = [...prev[position]]
+      updated[index] = { ...updated[index], [field]: value }
+      return { ...prev, [position]: updated }
+    })
+  }
+
+  function addExtraWinner(position) {
+    setWinners(prev => ({
+      ...prev,
+      [position]: [...prev[position], { participant_name: '', department: '' }]
+    }))
+  }
+
+  function removeWinnerSlot(position, index) {
+    setWinners(prev => {
+      const updated = prev[position].filter((_, i) => i !== index)
+      return {
+        ...prev,
+        [position]: updated.length ? updated : [{ participant_name: '', department: '' }]
+      }
+    })
+  }
+
+  async function publishBatchResults(e) {
+    e.preventDefault()
+
+    const rowsToInsert = []
+    ;['1st', '2nd', '3rd'].forEach(pos => {
+      const pts = POINT_RULES[eventType][pos]
+      winners[pos].forEach(entry => {
+        if (entry.participant_name.trim() || entry.department.trim()) {
+          rowsToInsert.push({
+            item_code: itemCode.trim(),
+            event_name: eventName.trim(),
+            event_type: eventType,
+            position: pos,
+            participant_name: entry.participant_name.trim(),
+            department: entry.department.trim(),
+            points: pts,
+            published: true
+          })
+        }
+      })
+    })
+
+    if (rowsToInsert.length === 0) {
+      alert('Please enter at least one winner (1st, 2nd, or 3rd) before publishing.')
+      return
+    }
+
+    const success = await addItem('results', rowsToInsert)
+    if (success) {
+      setItemCode('')
+      setEventName('')
+      setEventType('single')
+      setWinners({
+        '1st': [{ participant_name: '', department: '' }],
+        '2nd': [{ participant_name: '', department: '' }],
+        '3rd': [{ participant_name: '', department: '' }]
+      })
+    }
+  }
 
   const config = {
     events: {
@@ -838,11 +945,7 @@ function AdminPanel({
     },
     results: {
       table: 'results',
-      fields: ['event_name', 'participant_name', 'position', 'points']
-    },
-    gallery: {
-      table: 'gallery_items',
-      fields: ['image_url', 'caption']
+      fields: ['item_code', 'event_name', 'event_type', 'position', 'participant_name', 'department', 'points']
     }
   }
 
@@ -884,7 +987,11 @@ function AdminPanel({
   }
 
   async function saveEdit(id) {
-    const success = await updateItem(current.table, id, editForm)
+    const payload = { ...editForm }
+    if (tab === 'results' && payload.points !== undefined) {
+      payload.points = Number(payload.points) || 0
+    }
+    const success = await updateItem(current.table, id, payload)
     if (success) {
       setEditingId(null)
       setEditForm({})
@@ -963,10 +1070,10 @@ function AdminPanel({
 
       <div className="admin-tabs">
         {[
-          { id: 'site_text', label: 'Website Text' },
-          { id: 'gallery', label: 'Photos & Gallery' },
-          { id: 'announcements', label: 'Announcements' },
           { id: 'results', label: 'Results' },
+          { id: 'announcements', label: 'Announcements' },
+          { id: 'gallery', label: 'Photos & Gallery' },
+          { id: 'site_text', label: 'Website Text' },
           { id: 'events', label: 'Events' },
           { id: 'stages', label: 'Stages' }
         ].map(tItem => (
@@ -986,6 +1093,194 @@ function AdminPanel({
 
       {notice && <p className="notice">{notice}</p>}
 
+      {tab === 'results' && (
+        <>
+          <form className="admin-form" onSubmit={publishBatchResults}>
+            <h3>Publish Item Results</h3>
+
+            <label>
+              Item Code
+              <input
+                value={itemCode}
+                onChange={e => handleItemCodeChange(e.target.value)}
+                placeholder="e.g. 22 (auto-fills event name from Schedule)"
+                required
+              />
+            </label>
+
+            <label>
+              Event Name
+              <input
+                value={eventName}
+                onChange={e => setEventName(e.target.value)}
+                placeholder="e.g. Bharathanatyam Female"
+                required
+              />
+            </label>
+
+            <label>
+              Event Category (Points Auto-Assigned)
+              <select
+                value={eventType}
+                onChange={e => setEventType(e.target.value)}
+              >
+                <option value="single">Single Event (1st: 5 pts, 2nd: 3 pts, 3rd: 1 pt)</option>
+                <option value="group">Group Event (1st: 10 pts, 2nd: 6 pts, 3rd: 3 pts)</option>
+              </select>
+            </label>
+
+            {['1st', '2nd', '3rd'].map(pos => (
+              <div
+                key={pos}
+                style={{
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '8px',
+                  padding: '1rem',
+                  marginTop: '1rem'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
+                  <strong>
+                    {pos} Place — {POINT_RULES[eventType][pos]} pts each
+                  </strong>
+                  <button
+                    type="button"
+                    className="outline-button"
+                    onClick={() => addExtraWinner(pos)}
+                    style={{ padding: '0.3rem 0.7rem', fontSize: '0.85rem' }}
+                  >
+                    <Plus size={14} /> Add Extra {pos}
+                  </button>
+                </div>
+
+                {winners[pos].map((entry, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: winners[pos].length > 1 ? '1fr 1fr auto' : '1fr 1fr',
+                      gap: '0.6rem',
+                      marginBottom: '0.5rem',
+                      alignItems: 'end'
+                    }}
+                  >
+                    <label style={{ margin: 0 }}>
+                      Participant / Group Name
+                      <input
+                        value={entry.participant_name}
+                        onChange={e => updateWinnerField(pos, idx, 'participant_name', e.target.value)}
+                        placeholder={eventType === 'group' ? 'Team / Group Name' : 'Student Name'}
+                      />
+                    </label>
+
+                    <label style={{ margin: 0 }}>
+                      Department (Team)
+                      <input
+                        value={entry.department}
+                        onChange={e => updateWinnerField(pos, idx, 'department', e.target.value)}
+                        placeholder="e.g. Economics / Chemistry"
+                      />
+                    </label>
+
+                    {winners[pos].length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeWinnerSlot(pos, idx)}
+                        aria-label="Remove extra winner"
+                        style={{ padding: '0.55rem' }}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ))}
+
+            <button className="dark-button" type="submit" style={{ marginTop: '1.25rem' }}>
+              Publish All Winners
+            </button>
+          </form>
+
+          <h3>Published Results ({results.length})</h3>
+
+          {results.length === 0 && (
+            <p className="muted">No results published yet.</p>
+          )}
+
+          {results.map(item => (
+            <div className="admin-item" key={item.id}>
+              {editingId === item.id ? (
+                <div className="admin-edit-box" style={{ width: '100%' }}>
+                  {current.fields.map(field => (
+                    <label key={field}>
+                      {field.replace('_', ' ')}
+                      <input
+                        value={editForm[field] ?? ''}
+                        onChange={e => setEditForm({
+                          ...editForm,
+                          [field]: e.target.value
+                        })}
+                      />
+                    </label>
+                  ))}
+                  <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+                    <button
+                      type="button"
+                      className="dark-button"
+                      onClick={() => saveEdit(item.id)}
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      className="outline-button"
+                      onClick={() => setEditingId(null)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <span>
+                    <strong>
+                      {item.item_code ? `[${item.item_code}] ` : ''}
+                      {item.event_name} ({item.position})
+                    </strong>
+                    <small style={{ display: 'block' }}>
+                      {item.participant_name} · {item.department || item.team_name} · {item.points} pts ({item.event_type || 'single'})
+                    </small>
+                  </span>
+
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingId(item.id)
+                        const initial = {}
+                        current.fields.forEach(f => {
+                          initial[f] = item[f] ?? ''
+                        })
+                        setEditForm(initial)
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteItem('results', item.id)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          ))}
+        </>
+      )}
+
       {tab === 'site_text' && (
         <form className="admin-form" onSubmit={handleSaveSiteText}>
           <h3>Edit Website Text</h3>
@@ -995,7 +1290,7 @@ function AdminPanel({
 
           {textSections.map(group => (
             <div key={group.heading} style={{ marginTop: '1.5rem' }}>
-              <h4 style={{ marginBottom: '0.75rem', color: '#6b1d1d' }}>
+              <h4 style={{ marginBottom: '0.75rem' }}>
                 {group.heading}
               </h4>
               {group.keys.map(key => (
@@ -1155,7 +1450,7 @@ function AdminPanel({
         </>
       )}
 
-      {['announcements', 'results', 'events'].includes(tab) && (
+      {['announcements', 'events'].includes(tab) && (
         <>
           <form className="admin-form" onSubmit={submit}>
             <h3>Add {tab.slice(0, -1)}</h3>
@@ -1253,16 +1548,9 @@ function AdminPanel({
               ) : (
                 <>
                   <span>
-                    <strong>{item.title || item.event_name || item.image_url}</strong>
+                    <strong>{item.title}</strong>
                     {tab === 'announcements' && item.body && (
                       <small style={{ display: 'block' }}>{item.body}</small>
-                    )}
-                    {tab === 'results' && (
-                      <small style={{ display: 'block' }}>
-                        {item.participant_name}
-                        {item.position ? ` · ${item.position}` : ''}
-                        {item.points ? ` (${item.points})` : ''}
-                      </small>
                     )}
                     {tab === 'events' && item.stage_id && (
                       <small>
