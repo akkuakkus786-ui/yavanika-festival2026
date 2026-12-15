@@ -19,7 +19,7 @@ const defaultSiteText = {
   hero_bottom_left: 'A CELEBRATION OF MANY FORMS',
   intro_eyebrow: 'THE SPIRIT OF YAVANIKA',
   intro_title_line1: 'Tradition in our roots.',
-  intro_title_line2: 'New energy on stage.',
+  intro_title_line2: 'Results are Available in Menu Bar.',
   intro_body: "Inspired by Kerala's rich artistic heritage and the imagination of today's students, Yavanika creates room for every performer, maker and storyteller to be seen.",
   events_home_eyebrow: 'FIND YOUR EXPRESSION',
   events_home_title: 'The festival, in every form.',
@@ -56,56 +56,56 @@ const sampleEvents = [
     id: 1,
     title: 'വെള്ളിത്തിര',
     category: 'Stage 1 · Auditorium',
-    description: 'Dance, mime, skit & stage performances.',
+    description: ',Main Stage.',
     icon: 'dance'
   },
   {
     id: 2,
     title: 'ഗ്രാമഫോൺ',
     category: 'Stage 2 · Library Hall',
-    description: 'Classical, light & western music.',
+    description: 'Sub Stage.',
     icon: 'music'
   },
   {
     id: 3,
     title: 'കഥ പറയുമ്പോൾ',
     category: 'Stage 3 · Tisserant Hall',
-    description: 'Elocution, poetry recitation & literary recitals.',
+    description: 'Sub Stage.',
     icon: 'book'
   },
   {
     id: 4,
     title: 'തിളക്കം',
     category: 'Stage 4 · Room A1-8',
-    description: 'Hindi & English elocution.',
+    description: 'Sub Stage.',
     icon: 'bulb'
   },
   {
     id: 5,
     title: 'പത്തേമാരി',
     category: 'Stage 5 · Room A2-5',
-    description: 'Kathaprasangam & Malayalam elocution.',
+    description: 'Sub Stage.',
     icon: 'ship'
   },
   {
     id: 6,
     title: 'വാൽക്കണ്ണാടി',
     category: 'Stage 6 · Room B3-5',
-    description: 'English poetry & Chakyarkoothu.',
+    description: 'Sub Stage.',
     icon: 'mirror'
   },
   {
     id: 7,
     title: 'മാണിക്യക്കല്ല്',
     category: 'Stage 7 · Room B2-8',
-    description: 'Malayalam poem recitation.',
+    description: 'Sub Stage.',
     icon: 'diamond'
   },
   {
     id: 8,
     title: 'രാപ്പകൽ',
     category: 'Stage 8 · St. Joseph Hall',
-    description: 'Classical vocal & Sanskrit music.',
+    description: 'Sub Stage.',
     icon: 'art'
   }
 ]
