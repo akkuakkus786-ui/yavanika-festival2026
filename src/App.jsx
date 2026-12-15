@@ -1,4 +1,4 @@
-}
+
 import { useEffect, useState } from 'react'
 import { supabase, hasSupabase } from './supabase'
 import {
