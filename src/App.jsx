@@ -22,7 +22,7 @@ const defaultSiteText = {
   intro_title_line2: 'Results are Available in Menu Bar.',
   intro_body: "Inspired by Kerala's rich artistic heritage and the imagination of today's students, Yavanika creates room for every performer, maker and storyteller to be seen.",
   events_home_eyebrow: 'FIND YOUR EXPRESSION',
-  events_home_title: 'The festival, in every form.',
+  events_home_title: 'Results Dept Leaderboards are Available in Menu Bar.',
   events_home_detail: 'Explore the spaces where talent takes the spotlight.',
   quote_eyebrow: 'MORE THAN A FESTIVAL',
   quote_line1: 'A thousand ways to express.',
