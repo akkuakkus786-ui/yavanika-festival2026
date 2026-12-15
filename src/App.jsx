@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase, hasSupabase } from './supabase'
 import {
   Menu, X, Music2, Drama, Palette, Trophy,
-  CalendarDays, Image, LogIn, LogOut, ArrowUpRight, Upload
+  CalendarDays, Image, LogIn, LogOut, ArrowUpRight, Upload,
+  BookOpen, Lightbulb, Ship, Sparkles, Gem
 } from 'lucide-react'
 
 const defaultSiteText = {
@@ -121,7 +122,12 @@ const iconMap = {
   music: Music2,
   dance: Drama,
   theatre: Drama,
-  art: Palette
+  art: Palette,
+  book: BookOpen,
+  bulb: Lightbulb,
+  ship: Ship,
+  mirror: Sparkles,
+  diamond: Gem
 }
 
 export default function App() {
