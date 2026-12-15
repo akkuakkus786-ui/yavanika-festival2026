@@ -1,9 +1,9 @@
+}
 import { useEffect, useState } from 'react'
 import { supabase, hasSupabase } from './supabase'
 import {
   Menu, X, Music2, Drama, Palette, Trophy,
-  CalendarDays, Megaphone, Image, LogIn,
-  LogOut, ArrowUpRight
+  CalendarDays, Image, LogIn, LogOut, ArrowUpRight
 } from 'lucide-react'
 
 const sampleEvents = [
@@ -56,6 +56,7 @@ export default function App() {
   const [page, setPage] = useState('Home')
   const [menuOpen, setMenuOpen] = useState(false)
   const [events, setEvents] = useState(sampleEvents)
+  const [stages, setStages] = useState([])
   const [announcements, setAnnouncements] = useState(sampleAnnouncements)
   const [results, setResults] = useState([])
   const [gallery, setGallery] = useState([])
@@ -78,7 +79,7 @@ export default function App() {
   async function loadData() {
     if (!hasSupabase) return
 
-    const [e, a, r, g] = await Promise.all([
+    const [e, a, r, g, s] = await Promise.all([
       supabase.from('events').select('*')
         .eq('published', true).order('sort_order'),
       supabase.from('announcements').select('*')
@@ -86,13 +87,16 @@ export default function App() {
       supabase.from('results').select('*')
         .eq('published', true).order('created_at', { ascending: false }),
       supabase.from('gallery_items').select('*')
-        .eq('published', true).order('created_at', { ascending: false })
+        .eq('published', true).order('created_at', { ascending: false }),
+      supabase.from('stages').select('*')
+        .eq('published', true).order('created_at')
     ])
 
     if (!e.error && e.data?.length) setEvents(e.data)
     if (!a.error && a.data) setAnnouncements(a.data)
     if (!r.error && r.data) setResults(r.data)
     if (!g.error && g.data) setGallery(g.data)
+    if (!s.error && s.data) setStages(s.data)
   }
 
   useEffect(() => {
@@ -142,17 +146,35 @@ export default function App() {
 
     if (error) {
       setNotice(error.message)
-    } else {
-      setNotice('Published successfully.')
-      loadData()
+      return false
     }
+
+    setNotice('Published successfully.')
+    await loadData()
+    return true
+  }
+
+  async function updateItem(table, id, values) {
+    const { error } = await supabase
+      .from(table)
+      .update(values)
+      .eq('id', id)
+
+    if (error) {
+      setNotice(error.message)
+      return false
+    }
+
+    setNotice('Updated successfully.')
+    await loadData()
+    return true
   }
 
   async function deleteItem(table, id) {
     const { error } = await supabase.from(table).delete().eq('id', id)
 
     setNotice(error ? error.message : 'Deleted.')
-    if (!error) loadData()
+    if (!error) await loadData()
   }
 
   return (
@@ -260,7 +282,7 @@ export default function App() {
               detail="Explore the spaces where talent takes the spotlight."
             />
 
-            <EventGrid events={events.slice(0, 4)} />
+            <EventGrid events={events.slice(0, 4)} stages={stages} />
 
             <button
               className="dark-button"
@@ -329,7 +351,7 @@ export default function App() {
             title="Find your stage."
             detail="Explore the creative spaces of Yavanika."
           />
-          <EventGrid events={events} />
+          <EventGrid events={events} stages={stages} />
         </main>
       )}
 
@@ -389,7 +411,12 @@ export default function App() {
           {gallery.length ? (
             <div className="gallery-grid">
               {gallery.map(item => (
-                <a href={item.image_url} key={item.id} target="_blank">
+                <a
+                  href={item.image_url}
+                  key={item.id}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <img src={item.image_url} alt={item.caption || 'Festival'} />
                   <span>{item.caption}</span>
                 </a>
@@ -456,8 +483,10 @@ export default function App() {
               session={session}
               signOut={signOut}
               addItem={addItem}
+              updateItem={updateItem}
               deleteItem={deleteItem}
               events={events}
+              stages={stages}
               announcements={announcements}
               results={results}
               gallery={gallery}
@@ -495,11 +524,12 @@ function SectionTitle({ eyebrow, title, detail }) {
   )
 }
 
-function EventGrid({ events }) {
+function EventGrid({ events, stages }) {
   return (
     <div className="event-grid">
       {events.map((event, index) => {
         const Icon = iconMap[event.icon] || Music2
+        const stage = stages.find(item => item.id === event.stage_id)
 
         return (
           <article className={`event-card card-${index % 4}`} key={event.id}>
@@ -511,6 +541,7 @@ function EventGrid({ events }) {
               <small>{event.category}</small>
               <h3>{event.title}</h3>
               <p>{event.description}</p>
+              {stage && <small>Stage: {stage.name}</small>}
             </div>
             <ArrowUpRight className="event-arrow" size={20} />
           </article>
@@ -552,11 +583,12 @@ function EmptyState({ icon, title, text }) {
 }
 
 function AdminPanel({
-  session, signOut, addItem, deleteItem,
-  events, announcements, results, gallery, notice
+  session, signOut, addItem, updateItem, deleteItem,
+  events, stages, announcements, results, gallery, notice
 }) {
   const [tab, setTab] = useState('events')
   const [form, setForm] = useState({})
+  const [stageEdits, setStageEdits] = useState({})
 
   const config = {
     events: {
@@ -583,12 +615,39 @@ function AdminPanel({
   async function submit(e) {
     e.preventDefault()
 
-    await addItem(current.table, {
+    const values = {
       ...form,
+      published: true
+    }
+
+    if (tab === 'events') {
+      values.stage_id = form.stage_id || null
+    }
+
+    const success = await addItem(current.table, values)
+
+    if (success) setForm({})
+  }
+
+  async function submitStage(e) {
+    e.preventDefault()
+
+    const success = await addItem('stages', {
+      name: form.name.trim(),
+      location: form.location || null,
+      description: form.description || null,
       published: true
     })
 
-    setForm({})
+    if (success) setForm({})
+  }
+
+  async function renameStage(stage) {
+    const newName = (stageEdits[stage.id] || '').trim()
+
+    if (!newName || newName === stage.name) return
+
+    await updateItem('stages', stage.id, { name: newName })
   }
 
   return (
@@ -604,51 +663,156 @@ function AdminPanel({
       </div>
 
       <div className="admin-tabs">
-        {Object.keys(config).map(name => (
+        {['events', 'stages', 'announcements', 'results', 'gallery'].map(name => (
           <button
             key={name}
             className={tab === name ? 'selected' : ''}
-            onClick={() => setTab(name)}
+            onClick={() => {
+              setTab(name)
+              setForm({})
+            }}
           >
             {name}
           </button>
         ))}
       </div>
 
-      <form className="admin-form" onSubmit={submit}>
-        <h3>Add {tab.slice(0, -1)}</h3>
+      {tab === 'stages' ? (
+        <>
+          <form className="admin-form" onSubmit={submitStage}>
+            <h3>Add a stage</h3>
 
-        {current.fields.map(field => (
-          <label key={field}>
-            {field.replace('_', ' ')}
-            <input
-              value={form[field] || ''}
-              onChange={e => setForm({
-                ...form,
-                [field]: e.target.value
-              })}
-              required={field === current.fields[0]}
-            />
-          </label>
-        ))}
+            <label>
+              Stage name
+              <input
+                value={form.name || ''}
+                onChange={e => setForm({ ...form, name: e.target.value })}
+                placeholder="Example: Main Stage"
+                required
+              />
+            </label>
 
-        <button className="dark-button" type="submit">
-          Publish
-        </button>
-      </form>
+            <label>
+              Location
+              <input
+                value={form.location || ''}
+                onChange={e => setForm({ ...form, location: e.target.value })}
+                placeholder="Example: College Auditorium"
+              />
+            </label>
 
-      <h3>Current {tab}</h3>
+            <label>
+              Description
+              <input
+                value={form.description || ''}
+                onChange={e => setForm({ ...form, description: e.target.value })}
+                placeholder="Optional description"
+              />
+            </label>
 
-      {(data[tab] || []).map(item => (
-        <div className="admin-item" key={item.id}>
-          <span>
-            {item.title || item.event_name || item.image_url}
-          </span>
-          <button onClick={() => deleteItem(current.table, item.id)}>
-            Delete
-          </button>
-        </div>
-      ))}
+            <button className="dark-button" type="submit">
+              Add Stage
+            </button>
+          </form>
+
+          <h3>Current stages</h3>
+
+          {stages.length === 0 && (
+            <p className="muted">No stages have been added yet.</p>
+          )}
+
+          {stages.map(stage => (
+            <div className="admin-item" key={stage.id}>
+              <div>
+                <strong>{stage.name}</strong>
+                {stage.location && <small>{stage.location}</small>}
+                <input
+                  value={stageEdits[stage.id] ?? stage.name}
+                  onChange={e => setStageEdits({
+                    ...stageEdits,
+                    [stage.id]: e.target.value
+                  })}
+                  aria-label={`Rename ${stage.name}`}
+                />
+                <button onClick={() => renameStage(stage)}>
+                  Save name
+                </button>
+              </div>
+
+              <button onClick={() => {
+                if (window.confirm(`Delete the stage "${stage.name}"? Events assigned to it will become unassigned.`)) {
+                  deleteItem('stages', stage.id)
+                }
+              }}>
+                Delete
+              </button>
+            </div>
+          ))}
+        </>
+      ) : (
+        <>
+          <form className="admin-form" onSubmit={submit}>
+            <h3>Add {tab.slice(0, -1)}</h3>
+
+            {current.fields.map(field => (
+              <label key={field}>
+                {field.replace('_', ' ')}
+                <input
+                  value={form[field] || ''}
+                  onChange={e => setForm({
+                    ...form,
+                    [field]: e.target.value
+                  })}
+                  required={field === current.fields[0]}
+                />
+              </label>
+            ))}
+
+            {tab === 'events' && (
+              <label>
+                Select stage
+                <select
+                  value={form.stage_id || ''}
+                  onChange={e => setForm({
+                    ...form,
+                    stage_id: e.target.value
+                  })}
+                >
+                  <option value="">No stage assigned</option>
+                  {stages.map(stage => (
+                    <option key={stage.id} value={stage.id}>
+                      {stage.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            <button className="dark-button" type="submit">
+              Publish
+            </button>
+          </form>
+
+          <h3>Current {tab}</h3>
+
+          {(data[tab] || []).map(item => (
+            <div className="admin-item" key={item.id}>
+              <span>
+                {item.title || item.event_name || item.image_url}
+                {tab === 'events' && item.stage_id && (
+                  <small>
+                    {' — '}
+                    {stages.find(s => s.id === item.stage_id)?.name || 'Stage'}
+                  </small>
+                )}
+              </span>
+              <button onClick={() => deleteItem(current.table, item.id)}>
+                Delete
+              </button>
+            </div>
+          ))}
+        </>
+      )}
 
       {notice && <p className="notice">{notice}</p>}
     </div>
