@@ -135,6 +135,9 @@ const POINT_RULES = {
   group: { '1st': 10, '2nd': 6, '3rd': 3 }
 }
 
+const HERO_BG_IMAGE_URL =
+  'https://altbqqeaixmwcudterre.supabase.co/storage/v1/object/public/gallery/salim-kumar.jpg'
+
 export default function App() {
   const [page, setPage] = useState('Home')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -444,36 +447,80 @@ export default function App() {
 
       {page === 'Home' && (
         <main>
-          <section className="hero">
-            <div className="hero-content">
-              <span className="eyebrow">{t('hero_eyebrow')}</span>
+          <section
+            className="hero hero-with-bg"
+            style={{
+              position: 'relative',
+              overflow: 'hidden'
+            }}
+          >
+            <div
+              className="hero-bg-layer"
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                backgroundImage: `url("${HERO_BG_IMAGE_URL}")`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center top',
+                backgroundRepeat: 'no-repeat',
+                opacity: 0.28,
+                pointerEvents: 'none',
+                zIndex: 0
+              }}
+            />
 
-              <h1>
-                {t('hero_title_line1')}
-                <br />
-                <em>{t('hero_title_line2')}</em>
-              </h1>
+            <div
+              className="hero-bg-scrim"
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background:
+                  'linear-gradient(180deg, rgba(15, 23, 42, 0.72) 0%, rgba(15, 23, 42, 0.52) 55%, rgba(15, 23, 42, 0.82) 100%)',
+                pointerEvents: 'none',
+                zIndex: 1
+              }}
+            />
 
-              <p>{t('hero_description')}</p>
+            <div
+              className="hero-foreground"
+              style={{
+                position: 'relative',
+                zIndex: 2,
+                display: 'contents'
+              }}
+            >
+              <div className="hero-content">
+                <span className="eyebrow">{t('hero_eyebrow')}</span>
 
-              <button
-                className="primary-button"
-                onClick={() => navigate('Events')}
-              >
-                {t('hero_cta')} <ArrowUpRight size={17} />
-              </button>
-            </div>
+                <h1>
+                  {t('hero_title_line1')}
+                  <br />
+                  <em>{t('hero_title_line2')}</em>
+                </h1>
 
-            <div className="hero-art">
-              <div className="art-circle">
-                <span>{t('hero_symbol')}</span>
+                <p>{t('hero_description')}</p>
+
+                <button
+                  className="primary-button"
+                  onClick={() => navigate('Events')}
+                >
+                  {t('hero_cta')} <ArrowUpRight size={17} />
+                </button>
               </div>
-              <small>{t('hero_caption')}</small>
-            </div>
 
-            <div className="hero-bottom">
-              <span>{t('hero_bottom_left')}</span>
-              <span>{t('brand_name')}</span>
+              <div className="hero-art">
+                <div className="art-circle">
+                  <span>{t('hero_symbol')}</span>
+                </div>
+                <small>{t('hero_caption')}</small>
+              </div>
+
+              <div className="hero-bottom">
+                <span>{t('hero_bottom_left')}</span>
+                <span>{t('brand_name')}</span>
+              </div>
             </div>
           </section>
 
