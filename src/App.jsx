@@ -2,8 +2,53 @@ import { useEffect, useState } from 'react'
 import { supabase, hasSupabase } from './supabase'
 import {
   Menu, X, Music2, Drama, Palette, Trophy,
-  CalendarDays, Image, LogIn, LogOut, ArrowUpRight
+  CalendarDays, Image, LogIn, LogOut, ArrowUpRight, Upload
 } from 'lucide-react'
+
+const defaultSiteText = {
+  brand_name: 'YAVANIKA',
+  brand_subtitle: 'THE CAMPUS ARTS FESTIVAL',
+  hero_eyebrow: 'CULTURE · CREATIVITY · COMMUNITY',
+  hero_title_line1: 'A stage for',
+  hero_title_line2: 'every story.',
+  hero_description: 'One campus. Many voices. A celebration of art, talent and the energy that brings us together.',
+  hero_cta: 'Explore the festival',
+  hero_symbol: 'യ',
+  hero_caption: 'ROOTED IN CULTURE · OPEN TO EVERY VOICE',
+  hero_bottom_left: 'A CELEBRATION OF MANY FORMS',
+  intro_eyebrow: 'THE SPIRIT OF YAVANIKA',
+  intro_title_line1: 'Tradition in our roots.',
+  intro_title_line2: 'New energy on stage.',
+  intro_body: "Inspired by Kerala's rich artistic heritage and the imagination of today's students, Yavanika creates room for every performer, maker and storyteller to be seen.",
+  events_home_eyebrow: 'FIND YOUR EXPRESSION',
+  events_home_title: 'The festival, in every form.',
+  events_home_detail: 'Explore the spaces where talent takes the spotlight.',
+  quote_eyebrow: 'MORE THAN A FESTIVAL',
+  quote_line1: 'A thousand ways to express.',
+  quote_line2: 'One place to belong.',
+  about_eyebrow: 'OUR STORY',
+  about_title: 'A celebration with a soul.',
+  about_detail: 'Yavanika brings the many colours of campus creativity together.',
+  about_heading: 'Where heritage meets the next generation.',
+  about_p1: 'From the rhythm of chenda melam to the detail of Kerala mural art, our cultural landscape is full of forms that carry stories.',
+  about_p2: 'Yavanika celebrates that heritage while making space for fresh ideas, new voices and student creativity.',
+  events_eyebrow: 'DISCOVER THE PROGRAMME',
+  events_title: 'Find your stage.',
+  events_detail: 'Explore the creative spaces of Yavanika.',
+  schedule_eyebrow: 'PLAN YOUR FESTIVAL',
+  schedule_title: 'The schedule.',
+  schedule_detail: 'Explore the official festival programme.',
+  results_eyebrow: 'THE SCOREBOARD',
+  results_title: 'Results & recognition.',
+  results_detail: 'Celebrating participation, performance and achievement.',
+  gallery_eyebrow: 'MOMENTS THAT MATTER',
+  gallery_title: 'The gallery.',
+  gallery_detail: 'Memories of the people and performances of Yavanika.',
+  announcements_eyebrow: 'OFFICIAL UPDATES',
+  announcements_title: 'Stay in the loop.',
+  announcements_detail: 'Announcements from the organising team.',
+  footer_tagline: 'Many voices. One celebration.'
+}
 
 const sampleEvents = [
   {
@@ -54,6 +99,7 @@ const iconMap = {
 export default function App() {
   const [page, setPage] = useState('Home')
   const [menuOpen, setMenuOpen] = useState(false)
+  const [siteText, setSiteText] = useState(defaultSiteText)
   const [events, setEvents] = useState(sampleEvents)
   const [stages, setStages] = useState([])
   const [schedule, setSchedule] = useState([])
@@ -65,6 +111,8 @@ export default function App() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [notice, setNotice] = useState('')
+
+  const t = (key) => siteText[key] ?? defaultSiteText[key] ?? ''
 
   const nav = [
     'Home', 'About', 'Events', 'Schedule',
@@ -80,14 +128,8 @@ export default function App() {
   async function loadData() {
     if (!hasSupabase) return
 
-    const { data: scheduleData, error: scheduleError } =
-      await supabase.from('Schedule').select('*')
-
-    if (!scheduleError && scheduleData) {
-      setSchedule(scheduleData)
-    }
-
-    const [e, a, r, g, s] = await Promise.all([
+    const [sched, e, a, r, g, s, txt] = await Promise.all([
+      supabase.from('Schedule').select('*'),
       supabase.from('events').select('*')
         .eq('published', true).order('sort_order'),
       supabase.from('announcements').select('*')
@@ -97,14 +139,24 @@ export default function App() {
       supabase.from('gallery_items').select('*')
         .eq('published', true).order('created_at', { ascending: false }),
       supabase.from('stages').select('*')
-        .eq('published', true).order('created_at')
+        .eq('published', true).order('created_at'),
+      supabase.from('site_content').select('*')
     ])
 
+    if (!sched.error && sched.data) setSchedule(sched.data)
     if (!e.error && e.data?.length) setEvents(e.data)
     if (!a.error && a.data) setAnnouncements(a.data)
     if (!r.error && r.data) setResults(r.data)
     if (!g.error && g.data) setGallery(g.data)
     if (!s.error && s.data) setStages(s.data)
+
+    if (!txt.error && txt.data) {
+      const merged = { ...defaultSiteText }
+      txt.data.forEach(row => {
+        merged[row.key] = row.value
+      })
+      setSiteText(merged)
+    }
   }
 
   useEffect(() => {
@@ -149,6 +201,64 @@ export default function App() {
     setPage('Home')
   }
 
+  async function saveSiteText(updates) {
+    const rows = Object.entries(updates).map(([key, value]) => ({
+      key,
+      value,
+      updated_at: new Date().toISOString()
+    }))
+
+    const { error } = await supabase
+      .from('site_content')
+      .upsert(rows, { onConflict: 'key' })
+
+    if (error) {
+      setNotice(error.message)
+      return false
+    }
+
+    setNotice('Website text saved successfully.')
+    await loadData()
+    return true
+  }
+
+  async function uploadPhoto(file, caption) {
+    if (!file) return false
+
+    const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+    const filePath = `${Date.now()}_${cleanName}`
+
+    const { error: uploadError } = await supabase.storage
+      .from('gallery')
+      .upload(filePath, file)
+
+    if (uploadError) {
+      setNotice(`Upload failed: ${uploadError.message}`)
+      return false
+    }
+
+    const { data: publicData } = supabase.storage
+      .from('gallery')
+      .getPublicUrl(filePath)
+
+    const { error: dbError } = await supabase
+      .from('gallery_items')
+      .insert({
+        image_url: publicData.publicUrl,
+        caption: caption || '',
+        published: true
+      })
+
+    if (dbError) {
+      setNotice(dbError.message)
+      return false
+    }
+
+    setNotice('Photo uploaded and published.')
+    await loadData()
+    return true
+  }
+
   async function addItem(table, values) {
     const { error } = await supabase.from(table).insert(values)
 
@@ -185,7 +295,6 @@ export default function App() {
     if (!error) await loadData()
   }
 
-  // Group schedule items by Stage and sort Stage 1 -> Stage 8
   const groupedSchedule = Object.entries(
     schedule.reduce((acc, item) => {
       const stageKey = item['Stage'] || 'Other'
@@ -202,7 +311,6 @@ export default function App() {
     stageA.localeCompare(stageB, undefined, { numeric: true })
   )
 
-  // Filter sections based on active stage button
   const visibleSchedule =
     selectedStage === 'All'
       ? groupedSchedule
@@ -214,8 +322,8 @@ export default function App() {
         <button className="brand" onClick={() => navigate('Home')}>
           <span className="brand-mark">Y</span>
           <span>
-            <strong>YAVANIKA</strong>
-            <small>THE CAMPUS ARTS FESTIVAL</small>
+            <strong>{t('brand_name')}</strong>
+            <small>{t('brand_subtitle')}</small>
           </span>
         </button>
 
@@ -251,65 +359,55 @@ export default function App() {
         <main>
           <section className="hero">
             <div className="hero-content">
-              <span className="eyebrow">
-                CULTURE · CREATIVITY · COMMUNITY
-              </span>
+              <span className="eyebrow">{t('hero_eyebrow')}</span>
 
               <h1>
-                A stage for
+                {t('hero_title_line1')}
                 <br />
-                <em>every story.</em>
+                <em>{t('hero_title_line2')}</em>
               </h1>
 
-              <p>
-                One campus. Many voices. A celebration of art,
-                talent and the energy that brings us together.
-              </p>
+              <p>{t('hero_description')}</p>
 
               <button
                 className="primary-button"
                 onClick={() => navigate('Events')}
               >
-                Explore the festival <ArrowUpRight size={17} />
+                {t('hero_cta')} <ArrowUpRight size={17} />
               </button>
             </div>
 
             <div className="hero-art">
               <div className="art-circle">
-                <span>യ</span>
+                <span>{t('hero_symbol')}</span>
               </div>
-              <small>ROOTED IN CULTURE · OPEN TO EVERY VOICE</small>
+              <small>{t('hero_caption')}</small>
             </div>
 
             <div className="hero-bottom">
-              <span>A CELEBRATION OF MANY FORMS</span>
-              <span>YAVANIKA</span>
+              <span>{t('hero_bottom_left')}</span>
+              <span>{t('brand_name')}</span>
             </div>
           </section>
 
           <section className="intro section">
             <div>
-              <span className="eyebrow">THE SPIRIT OF YAVANIKA</span>
+              <span className="eyebrow">{t('intro_eyebrow')}</span>
               <h2>
-                Tradition in our roots.
+                {t('intro_title_line1')}
                 <br />
-                <em>New energy on stage.</em>
+                <em>{t('intro_title_line2')}</em>
               </h2>
             </div>
 
-            <p>
-              Inspired by Kerala's rich artistic heritage and
-              the imagination of today's students, Yavanika
-              creates room for every performer, maker and
-              storyteller to be seen.
-            </p>
+            <p>{t('intro_body')}</p>
           </section>
 
           <section className="section">
             <SectionTitle
-              eyebrow="FIND YOUR EXPRESSION"
-              title="The festival, in every form."
-              detail="Explore the spaces where talent takes the spotlight."
+              eyebrow={t('events_home_eyebrow')}
+              title={t('events_home_title')}
+              detail={t('events_home_detail')}
             />
 
             <EventGrid events={events.slice(0, 4)} stages={stages} />
@@ -323,11 +421,11 @@ export default function App() {
           </section>
 
           <section className="quote-band">
-            <span className="eyebrow">MORE THAN A FESTIVAL</span>
+            <span className="eyebrow">{t('quote_eyebrow')}</span>
             <h2>
-              A thousand ways to express.
+              {t('quote_line1')}
               <br />
-              <em>One place to belong.</em>
+              <em>{t('quote_line2')}</em>
             </h2>
           </section>
 
@@ -350,25 +448,17 @@ export default function App() {
       {page === 'About' && (
         <main className="section page">
           <SectionTitle
-            eyebrow="OUR STORY"
-            title="A celebration with a soul."
-            detail="Yavanika brings the many colours of campus creativity together."
+            eyebrow={t('about_eyebrow')}
+            title={t('about_title')}
+            detail={t('about_detail')}
           />
 
           <div className="about-content">
-            <div className="about-art">യ</div>
+            <div className="about-art">{t('hero_symbol')}</div>
             <div>
-              <h2>Where heritage meets the next generation.</h2>
-              <p>
-                From the rhythm of chenda melam to the detail of
-                Kerala mural art, our cultural landscape is full
-                of forms that carry stories.
-              </p>
-              <p>
-                Yavanika celebrates that heritage while making
-                space for fresh ideas, new voices and student
-                creativity.
-              </p>
+              <h2>{t('about_heading')}</h2>
+              <p>{t('about_p1')}</p>
+              <p>{t('about_p2')}</p>
             </div>
           </div>
         </main>
@@ -377,9 +467,9 @@ export default function App() {
       {page === 'Events' && (
         <main className="section page">
           <SectionTitle
-            eyebrow="DISCOVER THE PROGRAMME"
-            title="Find your stage."
-            detail="Explore the creative spaces of Yavanika."
+            eyebrow={t('events_eyebrow')}
+            title={t('events_title')}
+            detail={t('events_detail')}
           />
           <EventGrid events={events} stages={stages} />
         </main>
@@ -388,9 +478,9 @@ export default function App() {
       {page === 'Schedule' && (
         <main className="section page">
           <SectionTitle
-            eyebrow="PLAN YOUR FESTIVAL"
-            title="The schedule."
-            detail="Explore the official festival programme."
+            eyebrow={t('schedule_eyebrow')}
+            title={t('schedule_title')}
+            detail={t('schedule_detail')}
           />
 
           {schedule.length === 0 ? (
@@ -475,9 +565,9 @@ export default function App() {
       {page === 'Results' && (
         <main className="section page">
           <SectionTitle
-            eyebrow="THE SCOREBOARD"
-            title="Results & recognition."
-            detail="Celebrating participation, performance and achievement."
+            eyebrow={t('results_eyebrow')}
+            title={t('results_title')}
+            detail={t('results_detail')}
           />
 
           {results.length ? (
@@ -505,9 +595,9 @@ export default function App() {
       {page === 'Gallery' && (
         <main className="section page">
           <SectionTitle
-            eyebrow="MOMENTS THAT MATTER"
-            title="The gallery."
-            detail="Memories of the people and performances of Yavanika."
+            eyebrow={t('gallery_eyebrow')}
+            title={t('gallery_title')}
+            detail={t('gallery_detail')}
           />
 
           {gallery.length ? (
@@ -537,9 +627,9 @@ export default function App() {
       {page === 'Announcements' && (
         <main className="section page">
           <SectionTitle
-            eyebrow="OFFICIAL UPDATES"
-            title="Stay in the loop."
-            detail="Announcements from the organising team."
+            eyebrow={t('announcements_eyebrow')}
+            title={t('announcements_title')}
+            detail={t('announcements_detail')}
           />
           <AnnouncementList items={announcements} />
         </main>
@@ -581,15 +671,130 @@ export default function App() {
               {notice && <p className="notice">{notice}</p>}
             </form>
           ) : (
+            <AdminPanel
+              session={session}
+              signOut={signOut}
+              addItem={addItem}
+              updateItem={updateItem}
+              deleteItem={deleteItem}
+              uploadPhoto={uploadPhoto}
+              siteText={siteText}
+              saveSiteText={saveSiteText}
+              events={events}
+              stages={stages}
+              announcements={announcements}
+              results={results}
+              gallery={gallery}
+              notice={notice}
+            />
+          )}
+        </main>
+      )}
+
+      <footer className="footer">
+        <div className="footer-brand">
+          <span className="brand-mark">Y</span>
+          <strong>{t('brand_name')}</strong>
+        </div>
+        <p>{t('footer_tagline')}</p>
+        <small>© {new Date().getFullYear()} {t('brand_name')} Festival</small>
+      </footer>
+
+      {!hasSupabase && (
+        <div className="setup-hint">
+          Preview mode · Supabase not connected
+        </div>
+      )}
+    </div>
+  )
+}
+
+function SectionTitle({ eyebrow, title, detail }) {
+  return (
+    <div className="section-title">
+      <span className="eyebrow">{eyebrow}</span>
+      <h2>{title}</h2>
+      {detail && <p>{detail}</p>}
+    </div>
+  )
+}
+
+function EventGrid({ events, stages }) {
+  return (
+    <div className="event-grid">
+      {events.map((event, index) => {
+        const Icon = iconMap[event.icon] || Music2
+        const stage = stages.find(item => item.id === event.stage_id)
+
+        return (
+          <article className={`event-card card-${index % 4}`} key={event.id}>
+            <div className="event-card-top">
+              <span>0{index + 1}</span>
+              <Icon size={25} />
+            </div>
+            <div>
+              <small>{event.category}</small>
+              <h3>{event.title}</h3>
+              <p>{event.description}</p>
+              {stage && <small>Stage: {stage.name}</small>}
+            </div>
+            <ArrowUpRight className="event-arrow" size={20} />
+          </article>
+        )
+      })}
+    </div>
+  )
+}
+
+function AnnouncementList({ items }) {
+  if (!items.length) {
+    return <p className="muted">No announcements have been published yet.</p>
+  }
+
+  return (
+    <div className="announcement-list">
+      {items.map(item => (
+        <article className="announcement" key={item.id}>
+          <div>
+            <span className="eyebrow">OFFICIAL UPDATE</span>
+            <h3>{item.title}</h3>
+            <p>{item.body}</p>
+          </div>
+          <ArrowUpRight size={18} />
+        </article>
+      ))}
+    </div>
+  )
+}
+
+function EmptyState({ icon, title, text }) {
+  return (
+    <div className="empty-state">
+      {icon}
+      <h3>{title}</h3>
+      <p>{text}</p>
+    </div>
+  )
+}
+
 function AdminPanel({
   session, signOut, addItem, updateItem, deleteItem,
+  uploadPhoto, siteText, saveSiteText,
   events, stages, announcements, results, gallery, notice
 }) {
-  const [tab, setTab] = useState('announcements')
+  const [tab, setTab] = useState('site_text')
   const [form, setForm] = useState({})
+  const [textEdits, setTextEdits] = useState(siteText)
+  const [photoFile, setPhotoFile] = useState(null)
+  const [photoCaption, setPhotoCaption] = useState('')
+  const [uploading, setUploading] = useState(false)
   const [stageEdits, setStageEdits] = useState({})
   const [editingId, setEditingId] = useState(null)
   const [editForm, setEditForm] = useState({})
+
+  useEffect(() => {
+    setTextEdits(siteText)
+  }, [siteText])
 
   const config = {
     events: {
@@ -626,8 +831,25 @@ function AdminPanel({
     }
 
     const success = await addItem(current.table, values)
-
     if (success) setForm({})
+  }
+
+  async function handlePhotoUpload(e) {
+    e.preventDefault()
+    if (!photoFile) return
+    setUploading(true)
+    const success = await uploadPhoto(photoFile, photoCaption)
+    setUploading(false)
+    if (success) {
+      setPhotoFile(null)
+      setPhotoCaption('')
+      e.target.reset()
+    }
+  }
+
+  async function handleSaveSiteText(e) {
+    e.preventDefault()
+    await saveSiteText(textEdits)
   }
 
   async function saveEdit(id) {
@@ -659,6 +881,43 @@ function AdminPanel({
     await updateItem('stages', stage.id, { name: newName })
   }
 
+  const textSections = [
+    {
+      heading: 'Header & Hero Banner',
+      keys: [
+        'brand_name', 'brand_subtitle', 'hero_eyebrow',
+        'hero_title_line1', 'hero_title_line2', 'hero_description',
+        'hero_cta', 'hero_symbol', 'hero_caption', 'hero_bottom_left'
+      ]
+    },
+    {
+      heading: 'Home Page Sections',
+      keys: [
+        'intro_eyebrow', 'intro_title_line1', 'intro_title_line2', 'intro_body',
+        'events_home_eyebrow', 'events_home_title', 'events_home_detail',
+        'quote_eyebrow', 'quote_line1', 'quote_line2'
+      ]
+    },
+    {
+      heading: 'About Page',
+      keys: [
+        'about_eyebrow', 'about_title', 'about_detail',
+        'about_heading', 'about_p1', 'about_p2'
+      ]
+    },
+    {
+      heading: 'Events, Schedule, Results, Gallery & Announcements Headers',
+      keys: [
+        'events_eyebrow', 'events_title', 'events_detail',
+        'schedule_eyebrow', 'schedule_title', 'schedule_detail',
+        'results_eyebrow', 'results_title', 'results_detail',
+        'gallery_eyebrow', 'gallery_title', 'gallery_detail',
+        'announcements_eyebrow', 'announcements_title', 'announcements_detail',
+        'footer_tagline'
+      ]
+    }
+  ]
+
   return (
     <div className="admin-panel">
       <div className="admin-heading">
@@ -672,24 +931,126 @@ function AdminPanel({
       </div>
 
       <div className="admin-tabs">
-        {['announcements', 'results', 'events', 'stages', 'gallery'].map(name => (
+        {[
+          { id: 'site_text', label: 'Website Text' },
+          { id: 'gallery', label: 'Photos & Gallery' },
+          { id: 'announcements', label: 'Announcements' },
+          { id: 'results', label: 'Results' },
+          { id: 'events', label: 'Events' },
+          { id: 'stages', label: 'Stages' }
+        ].map(tItem => (
           <button
-            key={name}
-            className={tab === name ? 'selected' : ''}
+            key={tItem.id}
+            className={tab === tItem.id ? 'selected' : ''}
             onClick={() => {
-              setTab(name)
+              setTab(tItem.id)
               setForm({})
               setEditingId(null)
             }}
           >
-            {name}
+            {tItem.label}
           </button>
         ))}
       </div>
 
       {notice && <p className="notice">{notice}</p>}
 
-      {tab === 'stages' ? (
+      {tab === 'site_text' && (
+        <form className="admin-form" onSubmit={handleSaveSiteText}>
+          <h3>Edit Website Text</h3>
+          <p className="muted">
+            Change any headline, paragraph, or subtitle across the website and click Save All Text.
+          </p>
+
+          {textSections.map(group => (
+            <div key={group.heading} style={{ marginTop: '1.5rem' }}>
+              <h4 style={{ marginBottom: '0.75rem', color: '#6b1d1d' }}>
+                {group.heading}
+              </h4>
+              {group.keys.map(key => (
+                <label key={key}>
+                  {key.replace(/_/g, ' ')}
+                  {(textEdits[key] || '').length > 70 ? (
+                    <textarea
+                      rows={3}
+                      value={textEdits[key] || ''}
+                      onChange={e =>
+                        setTextEdits({ ...textEdits, [key]: e.target.value })
+                      }
+                    />
+                  ) : (
+                    <input
+                      value={textEdits[key] || ''}
+                      onChange={e =>
+                        setTextEdits({ ...textEdits, [key]: e.target.value })
+                      }
+                    />
+                  )}
+                </label>
+              ))}
+            </div>
+          ))}
+
+          <button className="dark-button" type="submit" style={{ marginTop: '1rem' }}>
+            Save All Website Text
+          </button>
+        </form>
+      )}
+
+      {tab === 'gallery' && (
+        <>
+          <form className="admin-form" onSubmit={handlePhotoUpload}>
+            <h3>Upload a Photo</h3>
+
+            <label>
+              Select image file
+              <input
+                type="file"
+                accept="image/*"
+                onChange={e => setPhotoFile(e.target.files?.[0] || null)}
+                required
+              />
+            </label>
+
+            <label>
+              Photo caption
+              <input
+                value={photoCaption}
+                onChange={e => setPhotoCaption(e.target.value)}
+                placeholder="Example: Inauguration Ceremony"
+              />
+            </label>
+
+            <button className="dark-button" type="submit" disabled={uploading}>
+              <Upload size={15} /> {uploading ? 'Uploading...' : 'Upload Photo'}
+            </button>
+          </form>
+
+          <h3>Current Gallery Photos</h3>
+
+          {gallery.length === 0 && (
+            <p className="muted">No photos uploaded yet.</p>
+          )}
+
+          {gallery.map(item => (
+            <div className="admin-item" key={item.id}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <img
+                  src={item.image_url}
+                  alt={item.caption || 'Gallery'}
+                  style={{ width: '56px', height: '56px', objectFit: 'cover', borderRadius: '6px' }}
+                />
+                <span>{item.caption || 'Untitled photo'}</span>
+              </div>
+              <button onClick={() => deleteItem('gallery_items', item.id)}>
+                Delete
+              </button>
+            </div>
+          ))}
+        </>
+      )}
+
+      {tab === 'stages' && (
         <>
           <form className="admin-form" onSubmit={submitStage}>
             <h3>Add a stage</h3>
@@ -761,7 +1122,9 @@ function AdminPanel({
             </div>
           ))}
         </>
-      ) : (
+      )}
+
+      {['announcements', 'results', 'events'].includes(tab) && (
         <>
           <form className="admin-form" onSubmit={submit}>
             <h3>Add {tab.slice(0, -1)}</h3>
@@ -786,10 +1149,6 @@ function AdminPanel({
                       ...form,
                       [field]: e.target.value
                     })}
-                    placeholder={
-                      field === 'position' ? 'e.g. First Prize' :
-                      field === 'points' ? 'e.g. 10 pts' : ''
-                    }
                     required={field === current.fields[0]}
                   />
                 )}
