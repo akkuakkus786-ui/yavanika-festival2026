@@ -1,2 +1,2 @@
 # yavanika-festival2026
-Yavanika Arts Festival Management Platform
+Yavanika Arts Festival St Thomas College Palai (AUTONOMOUS)
