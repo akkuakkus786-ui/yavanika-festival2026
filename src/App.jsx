@@ -53,58 +53,58 @@ const defaultSiteText = {
 const sampleEvents = [
   {
     id: 1,
-    title: 'Stage 1',
-    category: 'വെള്ളിത്തിര ',
-    description: 'Auditorium.',
+    title: 'വെള്ളിത്തിര',
+    category: 'Stage 1 · Auditorium',
+    description: 'Dance, mime, skit & stage performances.',
     icon: 'dance'
   },
   {
     id: 2,
-    title: 'ഗ്രാമഫോൺ ',
-    category: 'library Hall',
-    description: 'Classical.',
+    title: 'ഗ്രാമഫോൺ',
+    category: 'Stage 2 · Library Hall',
+    description: 'Classical, light & western music.',
     icon: 'music'
   },
   {
     id: 3,
-    title: 'കഥ പറയുമ്പോൾ ',
-    category: 'Tissarant Hall',
-    description: 'story.',
+    title: 'കഥ പറയുമ്പോൾ',
+    category: 'Stage 3 · Tisserant Hall',
+    description: 'Elocution, poetry recitation & literary recitals.',
     icon: 'book'
   },
   {
     id: 4,
-    title: 'തിളക്കം ',
-    category: 'A1-8',
-    description: 'LIGHT.',
-    icon: 'BULB'
-  }
+    title: 'തിളക്കം',
+    category: 'Stage 4 · Room A1-8',
+    description: 'Hindi & English elocution.',
+    icon: 'bulb'
+  },
   {
     id: 5,
-    title: 'പത്തേമാരി ',
-    category: 'A2-5',
-    description: 'MIGRATION.',
+    title: 'പത്തേമാരി',
+    category: 'Stage 5 · Room A2-5',
+    description: 'Kathaprasangam & Malayalam elocution.',
     icon: 'ship'
-  }
-{
+  },
+  {
     id: 6,
     title: 'വാൽക്കണ്ണാടി',
-    category: 'B3-5',
-    description: 'Painting, craft, illustration and visual creativity.',
-    icon: 'sword'
-  }
-{
+    category: 'Stage 6 · Room B3-5',
+    description: 'English poetry & Chakyarkoothu.',
+    icon: 'mirror'
+  },
+  {
     id: 7,
     title: 'മാണിക്യക്കല്ല്',
-    category: 'B2-8',
-    description: 'illustration.',
-    icon: 'diomond'
-  }
-{
+    category: 'Stage 7 · Room B2-8',
+    description: 'Malayalam poem recitation.',
+    icon: 'diamond'
+  },
+  {
     id: 8,
     title: 'രാപ്പകൽ',
-    category: 'St Joseph Hall',
-    description: 'creativity.',
+    category: 'Stage 8 · St. Joseph Hall',
+    description: 'Classical vocal & Sanskrit music.',
     icon: 'art'
   }
 ]
