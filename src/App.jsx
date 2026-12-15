@@ -78,9 +78,16 @@ export default function App() {
   }
 
   async function loadData() {
-    if (!hasSupabase) return
+  if (!hasSupabase) return
 
-    const [e, a, r, g, s] = await Promise.all([
+  const { data: scheduleData, error: scheduleError } =
+    await supabase.from('Schedule').select('*')
+
+  if (!scheduleError && scheduleData) {
+    setSchedule(scheduleData)
+  }
+
+  const [e, a, r, g, s] = await Promise.all([
       supabase.from('events').select('*')
         .eq('published', true).order('sort_order'),
       supabase.from('announcements').select('*')
