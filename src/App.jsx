@@ -154,8 +154,13 @@ export default function App() {
   const t = (key) => siteText[key] ?? defaultSiteText[key] ?? ''
 
   const nav = [
-    'Home', 'About', 'Events', 'Schedule',
-    'Results', 'Gallery', 'Announcements'
+    { key: 'Home', label: 'Home' },
+    { key: 'About', label: 'About' },
+    { key: 'Events', label: 'Stages' },
+    { key: 'Schedule', label: 'Schedule' },
+    { key: 'Results', label: 'Results' },
+    { key: 'Gallery', label: 'Gallery' },
+    { key: 'Announcements', label: 'Announcements' }
   ]
 
   function navigate(name) {
@@ -356,6 +361,32 @@ export default function App() {
       ? groupedSchedule
       : groupedSchedule.filter(([stage]) => stage === selectedStage)
 
+  // Match a clicked stage name/category to a stage key in Schedule
+  function resolveScheduleStage(rawStageLabel) {
+    if (!rawStageLabel) return 'All'
+
+    const stageMatch = String(rawStageLabel).match(/Stage\s*\d+/i)
+    const candidate = stageMatch ? stageMatch[0].trim() : String(rawStageLabel).trim()
+
+    const exactGroup = groupedSchedule.find(
+      ([stageName]) => stageName.toLowerCase() === candidate.toLowerCase()
+    )
+    if (exactGroup) return exactGroup[0]
+
+    const partialGroup = groupedSchedule.find(
+      ([stageName]) =>
+        stageName.toLowerCase().includes(candidate.toLowerCase()) ||
+        candidate.toLowerCase().includes(stageName.toLowerCase())
+    )
+    return partialGroup ? partialGroup[0] : candidate
+  }
+
+  function handleStageClick(stageObj, fallbackCategory) {
+    const targetStage = resolveScheduleStage(stageObj?.name || fallbackCategory)
+    setSelectedStage(targetStage)
+    navigate('Schedule')
+  }
+
   // Automatically aggregate Department Leaderboard from published results
   const departmentLeaderboard = Object.entries(
     results.reduce((acc, item) => {
@@ -391,11 +422,14 @@ export default function App() {
         <nav className={menuOpen ? 'nav open' : 'nav'}>
           {nav.map(item => (
             <button
-              key={item}
-              className={page === item ? 'nav-link active' : 'nav-link'}
-              onClick={() => navigate(item)}
+              key={item.key}
+              className={page === item.key ? 'nav-link active' : 'nav-link'}
+              onClick={() => {
+                if (item.key === 'Schedule') setSelectedStage('All')
+                navigate(item.key)
+              }}
             >
-              {item}
+              {item.label}
             </button>
           ))}
 
@@ -463,7 +497,11 @@ export default function App() {
               detail={t('events_home_detail')}
             />
 
-            <EventGrid events={events.slice(0, 4)} stages={stages} />
+            <EventGrid
+              events={events.slice(0, 4)}
+              stages={stages}
+              onSelectStage={handleStageClick}
+            />
 
             <button
               className="dark-button"
@@ -524,7 +562,11 @@ export default function App() {
             title={t('events_title')}
             detail={t('events_detail')}
           />
-          <EventGrid events={events} stages={stages} />
+          <EventGrid
+            events={events}
+            stages={stages}
+            onSelectStage={handleStageClick}
+          />
         </main>
       )}
 
@@ -565,51 +607,59 @@ export default function App() {
                 ))}
               </div>
 
-              {visibleSchedule.map(([stage, group]) => (
-                <section className="stage-section" key={stage}>
-                  <h2 className="stage-heading">
-                    {stage} {group.venue ? `— ${group.venue}` : ''}
-                  </h2>
+              {visibleSchedule.length === 0 ? (
+                <EmptyState
+                  icon={<CalendarDays />}
+                  title={`No schedule found for "${selectedStage}"`}
+                  text="Select All Stages above to view the full festival schedule."
+                />
+              ) : (
+                visibleSchedule.map(([stage, group]) => (
+                  <section className="stage-section" key={stage}>
+                    <h2 className="stage-heading">
+                      {stage} {group.venue ? `— ${group.venue}` : ''}
+                    </h2>
 
-                  <div className="schedule-grid">
-                    {group.items.map((item, index) => (
-                      <article
-                        className="schedule-card"
-                        key={item['Item Code'] || index}
-                      >
-                        <div className="schedule-card-top">
-                          <span className="schedule-time">
-                            {item['Start Time'] || 'Time TBA'}
-                          </span>
-                          <span className="schedule-section">
-                            {item['B/G/All'] || 'All'}
-                          </span>
-                        </div>
+                    <div className="schedule-grid">
+                      {group.items.map((item, index) => (
+                        <article
+                          className="schedule-card"
+                          key={item['Item Code'] || index}
+                        >
+                          <div className="schedule-card-top">
+                            <span className="schedule-time">
+                              {item['Start Time'] || 'Time TBA'}
+                            </span>
+                            <span className="schedule-section">
+                              {item['B/G/All'] || 'All'}
+                            </span>
+                          </div>
 
-                        <h3 className="schedule-item-title">
-                          {item['Item'] || 'Untitled item'}
-                        </h3>
+                          <h3 className="schedule-item-title">
+                            {item['Item'] || 'Untitled item'}
+                          </h3>
 
-                        <div className="schedule-details">
-                          <p>
-                            <strong>Stage:</strong> {item['Stage'] || '—'}
-                          </p>
-                          <p>
-                            <strong>Venue:</strong> {item['Venue'] || '—'}
-                          </p>
-                          <p>
-                            <strong>Category:</strong> {item['Category'] || '—'}
-                          </p>
-                        </div>
+                          <div className="schedule-details">
+                            <p>
+                              <strong>Stage:</strong> {item['Stage'] || '—'}
+                            </p>
+                            <p>
+                              <strong>Venue:</strong> {item['Venue'] || '—'}
+                            </p>
+                            <p>
+                              <strong>Category:</strong> {item['Category'] || '—'}
+                            </p>
+                          </div>
 
-                        <div className="schedule-card-footer">
-                          Item Code: {item['Item Code'] || '—'}
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                </section>
-              ))}
+                          <div className="schedule-card-footer">
+                            Item Code: {item['Item Code'] || '—'}
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                ))
+              )}
             </>
           )}
         </main>
@@ -805,7 +855,7 @@ function SectionTitle({ eyebrow, title, detail }) {
   )
 }
 
-function EventGrid({ events, stages }) {
+function EventGrid({ events, stages, onSelectStage }) {
   return (
     <div className="event-grid">
       {events.map((event, index) => {
@@ -813,7 +863,12 @@ function EventGrid({ events, stages }) {
         const stage = stages.find(item => item.id === event.stage_id)
 
         return (
-          <article className={`event-card card-${index % 4}`} key={event.id}>
+          <article
+            className={`event-card card-${index % 4}`}
+            key={event.id}
+            onClick={() => onSelectStage?.(stage, event.category)}
+            style={{ cursor: onSelectStage ? 'pointer' : undefined }}
+          >
             <div className="event-card-top">
               <span>0{index + 1}</span>
               <Icon size={25} />
